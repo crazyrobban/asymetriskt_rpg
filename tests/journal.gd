@@ -99,6 +99,7 @@ func run() -> void:
 	screen.sheet.get_node("Manage").pressed.emit()
 	check(not panel.board.get_node("Dagger").suggested, "Highlights persisted after switching pages")
 	check_page(Nav.Page.INVENTORY)
+	check(panel.gear.transfer("SecondDagger"), "Could not take off-hand dagger")
 	panel._toggle("Dagger")
 	await tap(KEY_P)
 	screen.sheet.get_node("Shield").pressed.emit()

@@ -16,6 +16,7 @@ const Gear := preload("res://inventory/gear.gd")
 const Blade := preload("res://player/one_handed_blade.gd")
 const Melee := preload("res://player/melee.gd")
 const Reaction := preload("res://enemies/reaction.gd")
+const BleedPools := preload("res://enemies/gore/blood.gd")
 const Bleeding := preload("res://enemies/bleeding.tscn")
 const BLEED_TICKS := 6
 const BLEED_DAMAGE := 2
@@ -189,6 +190,7 @@ func _damage_hit(move: int, token: int, hit_velocity: Vector3, weapon: int, _hea
 	take_damage(Blade.base_damage(weapon) * (2 if critical else 1), hit_velocity, Blade.EFFECTIVE_MASS)
 	if health > 0 and weapon != Gear.ITEMS.Mace and Blade.is_stab(move) and token > 0 and token == window_id:
 		_start_bleed(BLEED_TICKS, 0.0)
+		BleedPools.bleed(self)
 
 
 func _start_bleed(ticks: int, partial: float) -> void:
@@ -224,6 +226,7 @@ func _stop_bleed() -> void:
 func apply_bleed_tick() -> void:
 	if bleed_ticks == 0:
 		return
+	BleedPools.bleed(self)
 	bleed_ticks -= 1
 	_lose_health(BLEED_DAMAGE, Vector3.ZERO)
 	if bleed_ticks == 0:

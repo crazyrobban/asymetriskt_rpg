@@ -5,6 +5,7 @@ const Timing := preload("res://player/attack_timing.gd")
 const SwingSound := preload("res://player/swing_sound.tscn")
 const Blade := preload("res://player/one_handed_blade.gd")
 const Gear := preload("res://inventory/gear.gd")
+const Stamina := preload("res://player/stamina.gd")
 const PUNCH := -1
 const IMPACT := 0.30
 const RECOVERED := 0.8
@@ -56,13 +57,31 @@ static func attack_cooldown(weapon: int, rogue: bool) -> float:
 	return 0.40 if rogue else 0.65
 
 
-func begin(human, direction: int) -> void:
+static func stamina_cost(weapon: int) -> int:
+	match weapon:
+		Gear.ITEMS.Dagger, Gear.ITEMS.SecondDagger: return 6
+		Gear.ITEMS.Sword: return 10
+		Gear.ITEMS.Axe, Gear.ITEMS.Mace: return 12
+		Gear.ITEMS.Staff, Gear.ITEMS.FireboltStaff: return 14
+		Gear.ITEMS.Greatsword: return 20
+		Gear.ITEMS.Greataxe: return 24
+	return 4 # Unarmed
+
+
+func begin(human, direction: int, stamina: Stamina, cast: bool) -> bool:
 	var off: int = human.off_id if human.drawn_id else 0
 	var paired := off in [Gear.ITEMS.SecondDagger, Gear.ITEMS.Staff]
 	var alternate := paired and direction <= Blade.Move.STAB
 	var left := alternate and _next_offhand == off
+	var weapon: int = Gear.ITEMS.Staff if left and off == Gear.ITEMS.Staff else human.drawn_id
+	# Charge only the actual striking hand. A rejected input must not switch
+	# hands, reset recovery or broadcast a windup to the rest of the party.
+	if not cast and not stamina.spend(stamina_cost(weapon)):
+		return false
 	_next_offhand = off if alternate and not left else 0
-	start(Gear.ITEMS.Staff if left and off == Gear.ITEMS.Staff else human.drawn_id, direction, left)
+	start(weapon, direction, left)
+	casting = cast
+	return true
 
 
 func start(weapon: int, direction := Blade.Move.LEFT, left := false,

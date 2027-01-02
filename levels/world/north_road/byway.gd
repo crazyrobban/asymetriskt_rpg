@@ -149,7 +149,10 @@ func ground(x: float, z: float, landscape: float, noise: float, distance: float)
 		# A dividing ridge separates the roads. Only the three doors cut
 		# through it. The outer wall rises well before the last terrain row.
 		var ridge := maxf(1.0 - smoothstep(BORDER, 142, u), smoothstep(10, REACH, end))
-		var perimeter := smoothstep(183, 238, u)
+		# Set the wall back in a few broad folds, leaving room to explore
+		# beyond the side roads while keeping the steep map boundary.
+		var fold := smoothstep(0.1, 0.83, sin(z * 0.027 + _phase))
+		var perimeter := smoothstep(183 + 24 * fold, 238, u)
 		var strata := sin(0.29 * z + 0.17 * u + _phase + 5.0 * noise)
 		var rock := maxf(ridge, perimeter) * (35.0 + noise * 26.0 + 4.7 * strata)
 		var hills := maxf(0.0, 5.6 + 13.0 * noise)

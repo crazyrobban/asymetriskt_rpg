@@ -146,14 +146,21 @@ func _choose(p: Patrol) -> int:
 	var fallback := 0
 	var nearest := INF
 	var chosen := 0
-	var radius := SIGHT if p.post.camp < 0 else CAMP_SIGHT
+	var wolf := p.post.kind == Posts.Kind.WOLF
+	var radius := SIGHT if wolf else CAMP_SIGHT
+	var pose := p.actor.transform
+	if not pursuing and not p.here and wolf and not p.sleeping():
+		# A guest can see a patrol well outside the host's loaded terrain.
+		# Use the same leg for the sight line and its forward direction.
+		pose = p.wander_pose()
+	var origin := pose.origin
 	var ids: Array = lobby.session.players.keys() if lobby else [1]
 	for id: int in ids:
 		var actor := traveller(id)
 		if not actor or not _up(id):
 			continue
 		var point: Vector3 = actor.position
-		var distance := p.actor.position.distance_squared_to(point)
+		var distance := origin.distance_squared_to(point)
 		if distance >= Patrol.VISIBLE_DISTANCE ** 2 or Route.is_safe(point.z, point.x):
 			continue
 		if pursuing and id == p.driver:
@@ -162,22 +169,32 @@ func _choose(p: Patrol) -> int:
 			if p.actor.position.distance_squared_to(p.home) < Patrol.LEASH ** 2:
 				fallback = id
 		var sight := radius * (0.5 if actor.sneaking else 1.0)
-		if pursuing or p.alerted > 0:
-			sight = Patrol.GIVE_UP
-		elif p.sleeping():
+		if p.sleeping():
 			sight = 0.0 if actor.sneaking else WAKE_RANGE
+		elif wolf:
+			# The horizontal half-plane includes both shoulders. Look in
+			# the wolf's current direction, including turns during a patrol.
+			var ahead := -pose.basis.z
+			var offset := point - origin
+			if ahead.x * offset.x + ahead.z * offset.z >= -0.00001:
+				sight *= 2.0
+		if pursuing or p.alerted > 0:
+			sight = maxf(sight, Patrol.GIVE_UP)
 		if distance >= sight * sight or distance >= nearest:
 			continue
-		if not pursuing and (absf(point.y - p.actor.position.y) > 3.5 \
-				or (road.stream.contains(point) and not _in_sight(p, point))):
+		# Sloping wilderness can hide the attacker's feet from a wolf
+		# that has just been hit by a projectile coming over the ridge.
+		if not pursuing and not (wolf and p.alerted > 0) \
+				and (absf(point.y - origin.y) > 3.5 \
+				or (road.stream.contains(point) and not _in_sight(p, origin, point))):
 			continue
 		nearest = distance
 		chosen = id
 	return chosen if chosen else fallback
 
 
-func _in_sight(p: Patrol, point: Vector3) -> bool:
-	var start := p.actor.position + Vector3.UP * p.actor.body_height * 0.76
+func _in_sight(p: Patrol, origin: Vector3, point: Vector3) -> bool:
+	var start := origin + Vector3.UP * p.actor.body_height * 0.76
 	var ray := PhysicsRayQueryParameters3D.create(start, point + Vector3.UP, 1, _ignore)
 	return get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
 

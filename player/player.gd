@@ -13,6 +13,8 @@ const ORDINARY_BLOCK := 50
 const JUMP_RATE := 1.32
 const JUMP_COST := 30.0
 const SPRINT_COST := 8.0
+const DRAWN_RUN_SPEED := 0.90
+const DRAWN_SPRINT_COST := 1.05
 const SPRINT_RECOVER := 20.0
 const PUSH_TIME := 0.24
 const Gear := preload("res://inventory/gear.gd")
@@ -468,10 +470,9 @@ func _move_player(delta: float) -> void:
 				if enemy.state == enemy.State.PRONE and offset.length() <= 2.2 and forward.dot(offset.normalized()) > 0.75:
 					move = Blade.Move.LOW_STAB
 					break
-		model.low_aim = target_lock.low_aim_weight(strike_direction())
-		attack.begin(model.human, move)
-		attack.casting = cast
-		attack_started.emit(attack.weapon_id, attack.move, position, attack.use_left)
+		if attack.begin(model.human, move, stamina, cast):
+			model.low_aim = target_lock.low_aim_weight(strike_direction())
+			attack_started.emit(attack.weapon_id, attack.move, position, attack.use_left)
 
 	model.striking_left = attack.use_left and attack.locks_movement() and model.human.off_weapon != null
 	var weapon := model.human.off_weapon if model.striking_left else model.human.weapon
@@ -489,6 +490,8 @@ func _move_player(delta: float) -> void:
 		speed = sneak_speed
 	elif sprinting:
 		speed = sprint_speed
+	if drawn and not _sneak_enabled and (sprinting or not slow_walk_enabled):
+		speed *= DRAWN_RUN_SPEED
 	# Choose the arc once, on the ground. Wall kicks and ledge grabs
 	# consume traversal input separately from a normal jump.
 	var launching := is_on_floor() and health > 0 and not hands_busy and not focusing and _push_left <= 0.0 \
@@ -583,7 +586,8 @@ func _move_player(delta: float) -> void:
 	# Only charge for real travel. Requiring a reserve after exhaustion
 	# prevents rapid alternation between the two gaits while holding Shift.
 	if sprinting and is_on_floor() and pace > 0.25:
-		stamina.spend(minf(stamina.current, SPRINT_COST * delta))
+		var rate := SPRINT_COST * (DRAWN_SPRINT_COST if drawn else 1.0)
+		stamina.spend(minf(stamina.current, rate * delta))
 		_winded = stamina.current <= 0.0
 	var normal := get_floor_normal() if is_on_floor() else Vector3.UP
 	model.animate_motion(pace, delta, jumping, sneaking,

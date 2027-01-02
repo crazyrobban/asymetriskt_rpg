@@ -63,6 +63,15 @@ func run() -> void:
 		if enemy.health != 90 - ticks * 2 or enemy.bleed_ticks != 6 - ticks:
 			check(false, "Unexpected bleed at frame %d, health %d" % [frame, enemy.health])
 			break
+		if frame == 55:
+			var pool := get_first_node_in_group("bleed_pools")
+			check(pool != null and pool._pool != null and pool._pool.scale.x > 0.4,
+					"Prone stab left no growing blood pool")
+		if frame == 200:
+			enemy.position.x += 0.67
+		if frame == 255:
+			check(get_nodes_in_group("bleed_pools").size() == 2, "Bleed failed to follow moving enemy")
+			enemy.position.x -= 0.67
 		if frame == 24 and "--capture" in OS.get_cmdline_user_args():
 			await RenderingServer.frame_post_draw
 			root.get_texture().get_image().save_png("res://docs/screenshots/prone-stab.png")
@@ -75,6 +84,9 @@ func run() -> void:
 	check(enemy.health == 68 and enemy.bleed_ticks == 0, "Standing stab applied Bleed")
 	# Reapplication refreshes one timer. Bleed must stop on lethal damage.
 	root.get_node("Preferences").values.gore = false
+	root.get_node("Preferences").applied.emit()
+	await frames(2)
+	check(not get_first_node_in_group("bleed_pools"), "Disabling gore left pools behind")
 	enemy.health = 100
 	enemy.receive_hit(Blade.Move.SWEEP, 0, Vector3.ZERO)
 	enemy.receive_hit(Blade.Move.STAB, 0, Vector3.ZERO)
@@ -87,6 +99,7 @@ func run() -> void:
 	check(enemy.health == 80 and enemy.get_node("Bleeding") == effect, "Bleed stacked")
 	await frames(25)
 	check(enemy.health == 78 and enemy.bleed_ticks == 5, "Refresh did not reset the timer")
+	check(not get_first_node_in_group("bleed_pools"), "Gore off still left pools")
 	enemy.health = 2
 	await frames(65)
 	check(enemy.health == 0 and not is_instance_valid(effect) and enemy.bleed_ticks == 0,

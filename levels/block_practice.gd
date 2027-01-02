@@ -30,6 +30,7 @@ func _ready() -> void:
 		prefs.fit_window(panel, Vector2(640, 0))
 	_prepare_materials()
 	inventory.offer_relics()
+	inventory.place_debug_chest(self, Vector3(-2.39, 0, 0.18), 1.12)
 	_track_enemy(raider)
 	imp_timer.timeout.connect(_spawn_imp)
 	$ClearResult.timeout.connect(result.hide)

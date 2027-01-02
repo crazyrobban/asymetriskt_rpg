@@ -57,6 +57,7 @@ func run() -> void:
 	var saved := Gear.new(Slots.active)
 	check(saved.durability == gear.durability and saved.dyes == gear.dyes and saved.protection(saved.worn) == 30,
 			"Combat did not persist")
+	check(gear.transfer("Nightjar"), "Could not take damaged item from storage")
 	check(gear.drop("Nightjar", player.position, 0), "Could not set a damaged item aside")
 	panel.refresh_drops()
 	await repairs(panel)

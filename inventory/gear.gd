@@ -69,8 +69,7 @@ const SHIELD_STATS := {
 }
 const SECONDARY := SHIELDS | ITEMS.SecondDagger | ITEMS.Torch
 const WEAPONS := PRIMARY | SECONDARY
-# Every set occupies one column in a new backpack. Keep the four existing
-# leather IDs for old saves and keep the cosmetic hood under its original Hat ID.
+# Keep the original piece IDs stable across saves and multiplayer loadouts.
 const SETS := {
 	"Shirt": ["LeatherHelm", "Shirt", "Gloves", "Pants", "Shoes"],
 	"Cutthroat": ["CutthroatHood", "Cutthroat", "CutthroatGloves", "CutthroatPants", "CutthroatBoots"],
@@ -110,11 +109,10 @@ const RELICS := ["Celestial", "Infernal", "Death"]
 const RELIC_ITEMS := SETS.Celestial + SETS.Infernal + SETS.Death
 # One face on a 500-sided roll for each family, with no duplicate pieces.
 const RELIC_ODDS := 500
-static var STARTER_COUNT := ITEMS.size() - RELIC_ITEMS.size()
+const STARTER := ["Sword", "Dagger", "Staff", "FireboltStaff", "Shirt", "Pants", "Cape", "Hat", "Gloves", "Shoes", "Torch"]
+static var STARTER_COUNT := STARTER.size()
 const CLOTHES := ITEMS.Hat | ITEMS.Cape | ITEMS.Shirt | ITEMS.Gloves | ITEMS.Pants | ITEMS.Shoes
-# Preserve existing coordinates when upgrading an older pack.
-const GRID := Vector2i(24, 21)
-const EXTRA_COLUMNS := {"Brigandine": 16, "Cutthroat": 18, "Nightjar": 20}
+const GRID := Vector2i(9, 8)
 const SLOTS := {
 	"Hat": "Head", "Shirt": "Chest", "Cape": "Back", "Gloves": "Hands",
 	"Pants": "Legs", "Shoes": "Feet", "Sword": "Weapon", "Mace": "Weapon", "Dagger": "Weapon",
@@ -140,6 +138,9 @@ const EDGE := 50.0 - .125
 
 var place_drop: Callable
 var relics: Array[String] = []
+# Rare pieces from the debug chest are loans. They never unlock the
+# permanent collection or interfere with a genuine random drop.
+var loans: Array[String] = []
 # North Road uses a temporary copy of the kit. Each spare is another
 # unworn piece in its matching stack, never a change to the character save.
 var spares: Dictionary[String, int] = {}
@@ -189,6 +190,8 @@ func _init(character: Dictionary, travel := false) -> void:
 					dyes[item] = color
 	var condition = saved.get("durability", {})
 	var layout = saved.get("cells", {})
+	var compact: bool = saved.get("compact_pack", false) == true
+	var restore: Array[String] = []
 	for item in ITEMS:
 		durability[item] = MAX_DURABILITY
 		if not owns(item):
@@ -204,8 +207,13 @@ func _init(character: Dictionary, travel := false) -> void:
 		if value is String and value == "worn":
 			if valid_loadout(worn | ITEMS[item]):
 				worn |= ITEMS[item]
-		elif not travel and value is Array and value.size() == 2 and _valid(value[0]) and _valid(value[1]):
-			ground[item] = Vector3(value[0], 0, value[1])
+			else:
+				restore.append(item)
+		elif value is Array and value.size() == 2 and _valid(value[0]) and _valid(value[1]):
+			if travel:
+				restore.append(item)
+			else:
+				ground[item] = Vector3(value[0], 0, value[1])
 		elif layout is Dictionary:
 			var point = layout.get(item)
 			if point is Array and point.size() == 2 and _valid(point[0]) and _valid(point[1]) \
@@ -213,7 +221,14 @@ func _init(character: Dictionary, travel := false) -> void:
 				var cell := Vector2i(point[0], point[1])
 				if fits(item, cell):
 					cells[item] = cell
-	_fill_bag()
+				else:
+					restore.append(item)
+	# Keep legal coordinates from legacy saves. Overflow remains accessible
+	# in the personal chest with its original dye, condition and unlocks.
+	if not compact:
+		_pack(STARTER)
+		_pack(relics)
+	_pack(restore)
 
 
 static func _index(value: Variant, count: int) -> int:
@@ -223,7 +238,7 @@ static func _index(value: Variant, count: int) -> int:
 
 
 func owns(item: String) -> bool:
-	return ITEMS.has(item) and (item not in RELIC_ITEMS or item in relics)
+	return ITEMS.has(item) and (item not in RELIC_ITEMS or item in relics or item in loans)
 
 
 # Only choose unclaimed armor from the family we rolled. A completed
@@ -241,7 +256,18 @@ func roll_relic(rng: RandomNumberGenerator) -> String:
 # Use the same clear, reachable floor positions as normal drops. Record
 # the find and its condition in the same transaction as the pouch.
 func discover(item: String, origin: Vector3, condition: int) -> bool:
-	if item not in RELIC_ITEMS or owns(item) or not origin.is_finite():
+	if item not in RELIC_ITEMS or item in relics or not origin.is_finite():
+		return false
+	# An actual drop replaces its temporary counterpart in place.
+	if item in loans:
+		var old := durability[item]
+		relics.append(item)
+		durability[item] = clampi(condition, 0, MAX_DURABILITY)
+		if _commit(worn, ground, cells):
+			loans.erase(item)
+			return true
+		durability[item] = old
+		relics.erase(item)
 		return false
 	var point := _drop_point(origin, 0)
 	if not point.is_finite():
@@ -373,23 +399,19 @@ func _without(item: String) -> int:
 
 static func _catalog() -> Dictionary:
 	var entries := {}
-	var x := 0
 	for style in SETS:
 		var profile: Dictionary = PROFILES[style]
 		var handwear := "gloves" if style == "Shirt" else "gauntlets"
 		var names := ["helmet", "", handwear, "pants", "boots"]
-		var y := 0
 		for i in PIECES.size():
 			var piece: String = PIECES[i]
 			var title: String = profile.name if names[i].is_empty() else profile.name + " " + names[i]
 			if profile.has("pieces"):
 				title = profile.pieces[i]
 			entries[SETS[style][i]] = {"name": title, "tier": profile.tier, "rating": profile.ratings[i],
-					"style": style, "slot": piece, "cell": Vector2i(x, y)}
-			y += 3 if piece in ["Shirt", "Pants"] else 2
-		x += 2
+					"style": style, "slot": piece}
 	entries.Robes = {"name": "Robes", "tier": "Light", "rating": 10, "style": "Robes",
-			"slot": "Shirt", "cell": Vector2i(0, 12)}
+			"slot": "Shirt"}
 	return entries
 
 
@@ -436,6 +458,8 @@ static func item_name(item: String) -> String:
 
 
 static func footprint(item: String) -> Vector2i:
+	if item == "Torch":
+		return Vector2i(1, 3)
 	return Vector2i(2, 2) if slot(item) in ["Hat", "Gloves", "Shoes"] else Vector2i(2, 3)
 
 
@@ -452,42 +476,57 @@ func fits(item: String, cell: Vector2i, layout := cells) -> bool:
 
 
 func _free_cell(item: String, layout := cells) -> Vector2i:
-	if ARMOR.has(item):
-		var cell: Vector2i = ARMOR[item].cell
-		if fits(item, cell, layout):
-			return cell
-		# New sets can share their preferred column with a previous save.
-		# Use their reserve space before taking arbitrary free cells.
-		if EXTRA_COLUMNS.has(ARMOR[item].style):
-			cell.x = EXTRA_COLUMNS[ARMOR[item].style]
-			if fits(item, cell, layout):
-				return cell
-	else:
-		# Keep the armor columns clear. The robes start the first utility row.
-		var index := EXTRAS.find(item) + 1
-		var cell := Vector2i((index * 2) % GRID.x, 12 + 3 * ((index * 2) / GRID.x))
-		if fits(item, cell, layout):
-			return cell
-	for y in GRID.y:
+	# Fill from opposite edges to avoid splitting a three-row opening
+	# with a small item. Dragging still allows every legal coordinate.
+	var small := footprint(item).y == 2
+	# A slim utility item fits beside four columns of two-cell weapons.
+	if item == "Torch":
+		for row in GRID.y:
+			var edge := Vector2i(GRID.x - 1, row)
+			if fits(item, edge, layout):
+				return edge
+	for row in GRID.y:
+		var y := GRID.y - 2 - row if small else row
 		for x in GRID.x:
 			if fits(item, Vector2i(x, y), layout):
 				return Vector2i(x, y)
 	return -Vector2i.ONE
 
 
-func _fill_bag() -> void:
-	for item in PACK_ORDER:
+func _pack(items: Array) -> void:
+	for item: String in items:
 		if not owns(item) or wearing(item) or ground.has(item) or cells.has(item):
 			continue
 		var cell := _free_cell(item)
-		if cell.x < 0:
-			# Recover a corrupted or fragmented layout by packing the starter kit afresh.
-			cells.clear()
-			for piece in PACK_ORDER:
-				if owns(piece) and not wearing(piece) and not ground.has(piece):
-					cells[piece] = _free_cell(piece)
-			return
-		cells[item] = cell
+		if cell.x >= 0:
+			cells[item] = cell
+
+
+func stored(item: String) -> bool:
+	return ITEMS.has(item) and not wearing(item) and not ground.has(item) and not cells.has(item)
+
+
+func transfer(item: String) -> bool:
+	# The rack and bag share one item identity. Never move a dropped
+	# bundle across the world, or overwrite a full pack to make room.
+	if not ITEMS.has(item) or ground.has(item) or wearing(item):
+		return false
+	var layout := cells.duplicate()
+	if cells.has(item):
+		layout.erase(item)
+		if not _commit(worn, ground, layout):
+			return false
+		loans.erase(item)
+		return true
+	var cell := _free_cell(item)
+	if cell.x < 0:
+		return false
+	layout[item] = cell
+	if not _commit(worn, ground, layout):
+		return false
+	if not owns(item):
+		loans.append(item)
+	return true
 
 
 func collect_leather(item: String) -> void:
@@ -500,12 +539,13 @@ func collect_leather(item: String) -> void:
 
 func recover_drops() -> void:
 	spares.clear()
+	var dropped := ground.keys()
 	ground.clear()
-	_fill_bag()
+	_pack(dropped)
 
 
 func move_to_bag(item: String, cell: Vector2i) -> bool:
-	if not owns(item) or ground.has(item) or not fits(item, cell):
+	if not owns(item) or stored(item) or ground.has(item) or not fits(item, cell):
 		return false
 	var next := cells.duplicate()
 	next[item] = cell
@@ -572,8 +612,12 @@ func toggle(item: String) -> bool:
 		equipped = (worn & ~slot_bits) | bit
 		if worn & slot_bits:
 			var old: String = ITEMS.find_key(worn & slot_bits)
-			# Prefer the old set's column, then the matching space just vacated.
-			next[old] = ARMOR[old].cell if ARMOR.has(old) and fits(old, ARMOR[old].cell, next) else cells[item]
+			# The two garments occupy the same body slot and footprint.
+			# Practice scenes can also supply a loadout directly from storage.
+			var vacated: Vector2i = cells[item] if cells.has(item) else _free_cell(old, next)
+			if vacated.x < 0:
+				return false
+			next[old] = vacated
 		if bit == ITEMS.Robes and worn & SLOT_MASKS.Pants:
 			var pants: String = ITEMS.find_key(worn & SLOT_MASKS.Pants)
 			var free := _free_cell(pants, next)
@@ -597,14 +641,16 @@ func toggle(item: String) -> bool:
 		# Exchange in place even in a fragmented bag. A displaced off-hand
 		# item also needs a free rectangle before the transaction can succeed.
 		for old in [main, off]:
-			if old and not old & equipped:
-				next[ITEMS.find_key(old)] = cells[item]
+			if old and not old & equipped and cells.has(item):
+				var outgoing: String = ITEMS.find_key(old)
+				if fits(outgoing, cells[item], next):
+					next[outgoing] = cells[item]
 				break
 	return _commit(equipped, ground, next)
 
 
 func drop(item: String, origin: Vector3, heading: float) -> bool:
-	if not owns(item) or ground.has(item) or not origin.is_finite() or not is_finite(heading):
+	if not owns(item) or stored(item) or ground.has(item) or not origin.is_finite() or not is_finite(heading):
 		return false
 	var point := _drop_point(origin, heading)
 	if not point.is_finite():
@@ -699,15 +745,18 @@ func _commit(mask: int, drops: Dictionary[String, Vector3],
 			return false
 		layout[item] = free
 	if not _path.is_empty():
-		var data := {"cells": {}, "durability": durability, "durability_max": MAX_DURABILITY,
+		var data := {"compact_pack": true, "cells": {}, "durability": durability, "durability_max": MAX_DURABILITY,
 				"dyes": dyes, "cape_length": cape_length, "relics": relics}
 		for item in ITEMS:
+			if item in RELIC_ITEMS and item not in relics:
+				continue
 			if drops.has(item):
 				data[item] = [drops[item].x, drops[item].z]
 			elif equipped(mask, ITEMS[item]):
 				data[item] = "worn"
 		for item in layout:
-			data.cells[item] = [layout[item].x, layout[item].y]
+			if item not in RELIC_ITEMS or item in relics:
+				data.cells[item] = [layout[item].x, layout[item].y]
 		if Slots.write_json(_path, data) != OK:
 			return false
 	worn = mask

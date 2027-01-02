@@ -14,7 +14,7 @@ const Melee := preload("res://player/melee.gd")
 const FONT := preload("res://assets/menu/cinzel.ttf")
 const PLAIN_CAPE := preload("res://assets/inventory/cape.png")
 const CELL := Tile.CELL
-const BAG := Vector2(264, 0)
+const BAG := Vector2(268, 0)
 const GOLD := Color("f1c782")
 const IVORY := Color("fff0d6")
 const POSITIONS := {
@@ -314,7 +314,7 @@ func _inspect(item: String) -> void:
 		var kind := "   (melee)" if bit == Gear.ITEMS.FireboltStaff else ""
 		_line("Base damage   %d%s" % [Blade.base_damage(bit), kind])
 		_line("Piercing %d   ·   Slashing %d   ·   Blunt %d" % [damage.piercing, damage.slashing, damage.blunt], GOLD)
-		_line("Cooldown   %.2f s" % Melee.attack_cooldown(bit, rogue))
+		_line("Cooldown   %.2f s   ·   Melee   %d stamina" % [Melee.attack_cooldown(bit, rogue), Melee.stamina_cost(bit)])
 		match bit:
 			Gear.ITEMS.SecondDagger:
 				_line("Equip a dagger first")
@@ -393,7 +393,7 @@ func _armor_details(item: String, tile: Tile) -> void:
 		for piece: String in Gear.SETS[armor.style]:
 			if gear.wearing(piece):
 				worn += 1
-		_line("%s   ·   %d/%d worn" % [Gear.PROFILES[armor.style].name, worn, Gear.PIECES.size()], GOLD, 16, column)
+		_line("%s · %d/%d worn" % [Gear.PROFILES[armor.style].name, worn, Gear.PIECES.size()], GOLD, 15, column)
 		if worn != Gear.PIECES.size():
 			var available := _trial_outfit(armor.style) != 0
 			var missing := "Collect all five pieces to preview" if rare else "Recover dropped pieces to preview the set"

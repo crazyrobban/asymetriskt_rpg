@@ -35,7 +35,10 @@ func run() -> void:
 	check(Gear.armor_rating(gear.worn) == 19 and gear.cells.size() == Gear.STARTER_COUNT - 2,
 			"Legacy shirt should be leather")
 	for piece: String in Gear.RELIC_ITEMS:
-		check(gear.discover(piece, Vector3.ZERO, 100) and gear.pickup(piece, Vector3.ZERO), "Find " + piece)
+		check(gear.discover(piece, Vector3.ZERO, 100) and gear.pickup(piece, Vector3.ZERO)
+				and gear.transfer(piece), "Find and store " + piece)
+	for item in gear.cells.keys():
+		check(gear.transfer(item), "Clear pack for fittings")
 	panel.open()
 	check_inspection(panel)
 	check_fitting(panel, path)
@@ -43,6 +46,8 @@ func run() -> void:
 	panel._toggle("Sword")
 	panel._toggle("Shield")
 	for item in RATINGS:
+		pack_for_test(gear, [item, "Pants"])
+		panel.board.refresh()
 		panel.board.get_node(item).activated.emit()
 		var tier := "Light" if RATINGS[item] <= 15 else ("Medium" if RATINGS[item] <= 25 else "Heavy")
 		check(Gear.ARMOR[item].tier == tier, "Wrong tier for " + item)
@@ -58,7 +63,7 @@ func run() -> void:
 					"Missing fitted armor for " + item)
 		var loaded := Gear.new(Slots.active)
 		check(loaded.worn == gear.worn and loaded.cells == gear.cells, "Save changed " + item)
-		check(gear.cells.size() == Gear.ITEMS.size() - 3, "Lost gear swapping " + item)
+		check(gear.cells.size() == 2 and loaded.owns(item), "Lost gear swapping " + item)
 		check(gear.cells.has("Pants"), "Pants were lost")
 		if item == "Robes":
 			check(not gear.toggle("Pants") and not loaded.toggle("Pants"), "Robes allowed pants")
@@ -173,6 +178,7 @@ func check_fitting(panel: Node, path: String) -> void:
 	check(turntable.equipment != original, "Could not repeat preview")
 	panel._leave_page()
 	check(turntable.equipment == original, "Leaving the inventory kept the preview")
+	pack_for_test(gear, ["CutthroatHood"])
 	board.get_node("CutthroatHood").drop_requested.emit()
 	board._inspect("Cutthroat")
 	board._input(key)
@@ -188,6 +194,7 @@ func check_crests(panel: Node) -> void:
 	check(maxi(plain.get_width(), plain.get_height()) == 256, "Plain cape icon size")
 	panel._toggle("Cape")
 	for item: String in RATINGS:
+		pack_for_test(panel.gear, [item])
 		panel._toggle(item)
 		check(tile.icon.resource_path.ends_with("/cloaks/" + item.to_snake_case() + ".png"),
 				"Back slot shows the wrong crest for " + item)
@@ -211,6 +218,7 @@ func check_sets(panel: Node) -> void:
 	var totals := {"Shirt": 25, "Cutthroat": 20, "Nightjar": 23, "IronChain": 35, "Brigandine": 40, "IronScale": 45,
 			"Oriental": 55, "Celestial": 78, "Infernal": 78, "Death": 78, "IronPlate": 65, "SteelPlate": 75}
 	for style in totals:
+		pack_for_test(gear, Gear.SETS[style] + ["Robes"])
 		var expected: int = Gear.ITEMS.Sword | Gear.ITEMS.Shield
 		for item in Gear.SETS[style]:
 			if not gear.wearing(item):
@@ -222,7 +230,7 @@ func check_sets(panel: Node) -> void:
 				var node: MeshInstance3D = actor.human.skeleton.get_node(item)
 				check(node.visible and node.get_skin_reference() != null, "Missing " + item)
 		check(gear.worn == expected and Gear.armor_rating(expected) == totals[style], "Wrong total " + style)
-		check(gear.cells.size() + 7 == Gear.ITEMS.size(), "Lost piece in " + style)
+		check(gear.cells.size() <= 7 and gear.relics.size() == 15, "Lost piece in " + style)
 		panel.board._inspect(Gear.SETS[style][0])
 		var worn_set := false
 		for label in panel.board.details.find_children("*", "Label", true, false):
@@ -241,6 +249,7 @@ func check_sets(panel: Node) -> void:
 			check(not gear.toggle(pants), "Robes allowed " + pants)
 		check(gear.worn == ((expected & ~Gear.SLOT_MASKS.Pants & ~Gear.SLOT_MASKS.Shirt) | Gear.ITEMS.Robes),
 				"Robes removed unrelated gear")
+	pack_for_test(gear, ["IronScale", "ChainPants", "OrientalGloves", "Hat"])
 	panel._toggle("IronScale")
 	panel._toggle("ChainPants")
 	panel._toggle("OrientalGloves")
@@ -272,11 +281,18 @@ func check_upgrade(path: String) -> void:
 	check(Slots.write_json(path, {"cells": old, "Sword": "worn", "Shield": [-2, 1]}) == OK, "Save pack")
 	var gear := Gear.new(Slots.active)
 	for item in old:
-		check(gear.cells.get(item) == Vector2i(old[item][0], old[item][1]), "Moved old item " + item)
+		var point := Vector2i(old[item][0], old[item][1])
+		if Rect2i(Vector2i.ZERO, Gear.GRID).encloses(Rect2i(point, Gear.footprint(item))):
+			check(gear.cells.get(item) == point, "Moved legal old item " + item)
+		else:
+			check(gear.stored(item) or gear.cells.has(item), "Lost overflow " + item)
+	for piece in gear.cells:
+		check(gear.fits(piece, gear.cells[piece]), "Overlapping migration")
 	check(gear.worn == Gear.ITEMS.Sword and gear.ground.has("Shield"), "Lost a weapon during upgrade")
 	for spec in [["Brigandine", 16, "Medium", 40], ["Cutthroat", 18, "Light", 20]]:
+		pack_for_test(gear, Gear.SETS[spec[0]])
 		for item in Gear.SETS[spec[0]]:
-			check(gear.cells[item].x == spec[1] and gear.fits(item, gear.cells[item]), "Missing space for " + item)
+			check(gear.fits(item, gear.cells[item]), "Missing space for " + item)
 			check(gear.toggle(item), "Could not put on " + item)
 			check(Gear.ARMOR[item].tier == spec[2], "Wrong weight for " + item)
 		check(Gear.armor_rating(gear.worn) == spec[3], "Wrong protection on upgrade")
@@ -284,3 +300,11 @@ func check_upgrade(path: String) -> void:
 		for item in Gear.SETS[spec[0]]:
 			check(gear.toggle(item), "Could not take off " + item)
 		check(Gear.armor_rating(gear.worn) == 0 and gear.worn == Gear.ITEMS.Sword, "Stale protection")
+
+
+func pack_for_test(gear: Gear, items: Array) -> void:
+	for packed in gear.cells.keys():
+		check(gear.transfer(packed), "Store " + packed)
+	for item in items:
+		if gear.stored(item):
+			check(gear.transfer(item), "Withdraw " + item)

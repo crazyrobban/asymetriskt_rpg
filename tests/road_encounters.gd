@@ -23,6 +23,7 @@ func run() -> void:
 
 
 func check_posts() -> void:
+	check(Posts.MIN_ROAD >= 42.0, "Dens are too close to the track")
 	var seen := [0, 0, 0, 0]
 	var locations := {}
 	var regions := {}
@@ -84,24 +85,32 @@ func check_wolf() -> void:
 	await Visit.at(road, road.plan.route_point(p.post.point.z))
 	await frames(36)
 	check(p.here and wolf.visible and not p.driver, "Wolf missing or already chasing down the road")
-	await Visit.at(road, approach(road, p, 10.1))
+	await Visit.at(road, approach(road, p, 21.5))
 	Input.action_press("sneak")
 	await frames(3)
 	Input.action_release("sneak")
 	var toward := p.home - player.position
 	player.orbit.rotation.y = atan2(-toward.x, -toward.z)
 	Input.action_press("move_forward")
-	for i in 245:
+	for i in 485:
 		await physics_frame
-		if player.position.distance_to(p.home) < 6.1:
+		if player.position.distance_to(p.home) < 12.35:
 			break
 	Input.action_release("move_forward")
 	await frames(35)
-	check(player.sneaking and not p.driver and player.position.distance_to(p.home) < 6.5, "Sneaking into sight did not reduce detection")
+	check(player.sneaking and not p.driver and player.position.distance_to(p.home) < 12.6, "Sneaking into sight did not reduce detection")
 	Input.action_press("sneak")
 	await frames(2)
 	Input.action_release("sneak")
-	for i in 145:
+	# The wolf may be looking away on this leg of its patrol. In that case
+	# close to rear detection range before waiting for the strike.
+	Input.action_press("move_forward")
+	for i in 106:
+		if p.driver or player.position.distance_to(p.home) < 4.5:
+			break
+		await physics_frame
+	Input.action_release("move_forward")
+	for i in 240:
 		await physics_frame
 		if player.health < player.MAX_HEALTH:
 			break
@@ -113,9 +122,28 @@ func check_wolf() -> void:
 	check(bar.get_node("Frame").get_global_rect().position.y > 66.0 * factor, "Readout covers seed")
 	await Visit.at(road, road.plan.route_point(p.home.z + 38.0))
 	await frames(730)
-	check(not p.driver and wolf.position.distance_to(p.home) < 0.19, "Wolf kept chasing after a retreat")
+	check(not p.driver and wolf.position.distance_to(p.home) < 4.5, "Wolf kept chasing after a retreat")
+	var rested := false
+	var walked := false
+	var start := wolf.position
+	for tick in 1190:
+		await physics_frame
+		if wolf.motion.player.current_animation == &"Walk" and wolf.position.distance_to(start) > 1.6:
+			walked = true
+		if wolf.motion.player.current_animation == &"Idle" and wolf.velocity.is_zero_approx():
+			rested = true
+		if wolf.position.distance_to(p.home) > 4.5 or p.driver:
+			check(false, "Roaming wolf left its home ground")
+			break
+	check(rested and walked, "Unengaged wolf should pause and patrol")
 	var health: int = player.health
 	var xp: int = player.progression.total_xp
+	# Wait for the sniff at home. Firebolts travel in a straight line and
+	# a walking wolf can leave the line of fire before the bolt arrives.
+	for tick in 1190:
+		if wolf.motion.player.current_animation == &"Idle" and wolf.position.distance_to(p.home) < 0.3:
+			break
+		await physics_frame
 	await Visit.at(road, approach(road, p, 9.65, 4.3))
 	road.inventory._toggle("FireboltStaff")
 	await frames(12)
@@ -125,8 +153,11 @@ func check_wolf() -> void:
 	if not player._window_focused:
 		root.focus_entered.emit()
 	await shoot()
-	await frames(20)
-	check(wolf.health == wolf.max_health - Staff.DAMAGE and p.driver == 1, "Shot did not alert or hurt the wolf")
+	for tick in 56:
+		await physics_frame
+		if wolf.health < wolf.max_health and p.driver == 1:
+			break
+	check(wolf.health == wolf.max_health - Staff.DAMAGE and p.driver == 1, "Shot left %d HP, driver %d, distance %.2f" % [wolf.health, p.driver, player.position.distance_to(wolf.position)])
 	wolf.hold_stasis(player, true)
 	var held := wolf.position
 	await frames(26)

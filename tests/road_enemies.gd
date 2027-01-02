@@ -6,6 +6,7 @@ const Road := preload("res://levels/road_practice/road.gd")
 const Portrait := preload("res://levels/road_practice/portrait.gd")
 const Roster := preload("res://levels/road_practice/roster.gd")
 const Enemy := preload("res://enemies/road/road_enemy.gd")
+const Wolf := preload("res://enemies/road/dire_wolf.gd")
 const Archer := preload("res://enemies/road/archer.gd")
 const Blade := preload("res://player/one_handed_blade.gd")
 const Gear := preload("res://inventory/gear.gd")
@@ -210,7 +211,11 @@ func duel(index: int) -> void:
 	foe.take_damage(foe.max_health)
 	await advance(1.25)
 	check(not foe.is_physics_processing() and not foe.is_in_group("enemies"), title + " still fighting")
-	check(foe.motion.player.assigned_animation == &"Fall" and not player.target_lock.target, "Death did not settle")
+	if foe is Wolf:
+		check(not foe.motion.player.is_playing(), "Wolf animation fought the ragdoll")
+	else:
+		check(foe.motion.player.assigned_animation == &"Fall", "Death did not settle")
+	check(not player.target_lock.target, "Dead actor retained target lock")
 	check(level.won and not has_group("flying_bolts"), "Duel did not finish")
 
 

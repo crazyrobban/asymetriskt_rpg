@@ -186,6 +186,17 @@ func _build(value: int) -> void:
 	if is_queued_for_deletion():
 		return
 	tavern.open_for_business(self)
+	# All players see the same chest location. The contents and lid are local.
+	var chest := plan.route_point(-Route.START - 1.4) + Vector3.LEFT * 1.96
+	var yaw := 0.65
+	if _start_at_inn():
+		chest = tavern.to_global(Vector3(-2.6, 0, 10.1))
+		yaw += tavern.rotation.y
+	elif not sanctuary.is_empty() and sanctuary != Route.Biomes.TRAILHEAD:
+		chest = plan.sanctuary_approach(sanctuary, 0) + Vector3.LEFT * 1.5
+	else:
+		chest.y = plan.height(chest.x, chest.z)
+	inventory.place_debug_chest(stream, chest, yaw)
 	barns = CacheService.new()
 	add_child(barns)
 	encounters = Encounters.new()

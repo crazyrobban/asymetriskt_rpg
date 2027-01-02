@@ -16,7 +16,7 @@ var _shield := ""
 var _broken := false
 
 
-func display(player: CharacterBody3D, item: String, feedback: String) -> void:
+func display(player: CharacterBody3D, item: String, feedback: String, chest := false) -> void:
 	var lines := PackedStringArray()
 	_target = ""
 	if player.target_lock.target:
@@ -45,8 +45,8 @@ func display(player: CharacterBody3D, item: String, feedback: String) -> void:
 	_pickup = ""
 	if feedback:
 		lines.append(feedback)
-	if item:
-		_pickup = "Pick up " + Gear.item_name(item).to_lower()
+	if item or chest:
+		_pickup = "Pick up " + Gear.item_name(item).to_lower() if item else "Open debug chest"
 		lines.append("[F]   " + _pickup)
 
 	visible = not lines.is_empty()

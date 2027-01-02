@@ -8,6 +8,19 @@ The clip uses the game’s movement and interactions with the HUD hidden and the
 | --- | --- |
 | ![Rogue sprinting along the road](screenshots/playtest/sprint.jpg) | ![Warrior clearing a rail](screenshots/playtest/vault.jpg) |
 
+## Wilderness and combat
+
+[Watch an 11-second Godot capture](screenshots/road-encounters/wolf-patrol.mp4). The opening follows a wild wolf on its own route. The fight uses a clear stretch of road, a wounded wolf and a side camera to show the flank, blocked pounce, sword counter and fall. The clip is silent.
+
+| Goldfields patrol | Personal debug chest |
+| --- | --- |
+| ![A wolf turning on a grassy slope](screenshots/road-encounters/hillside-patrol.jpg) | ![Backpack and stock tabs](screenshots/road-encounters/debug-chest.jpg) |
+
+1. Press **F** beside the [starting chest](screenshots/road-encounters/trailhead.jpg). Use **In bag** to free space, then take a dagger and a greataxe. Open **I** to compare costs. Attack at low stamina and check that a rejected swing spends nothing.
+2. Run the same route twice, using **H** to sheathe between runs. Drawn weapons slow both running speeds by 10%. A ten-second sprint on level ground costs 84 stamina drawn and 80 sheathed.
+3. In Combat Practice, equip a sword, sweep with **Q**, then press **S + left click** while the raider is down. Check for a pool during Bleed. Turn Gore off and confirm damage continues without blood.
+4. On seed 681, head north through the Goldfields. About 130 m before the first pass, look 71 m west of the road. Follow the grass and shrubs up the hill. Approach the patrolling wolf from the front and back. Expect detection at 17.2 m ahead and 8.6 m behind, or half as far while sneaking.
+
 ## Wolves and rain
 
 [Watch the 12-second Godot capture](screenshots/road-encounters/wolves-and-rain.mp4). The camera moves in for the sleeping wolf, the blocked leap, the change in skin sheen and steam rising from the crystal. The clip is silent. To repeat the encounter, start in the Goldfields.
@@ -20,7 +33,7 @@ godot --path . levels/world/north_road/north_road.tscn -- --seed=681 --zone=1
 | --- | --- |
 | ![A sleeping wolf with its head by its paws](screenshots/road-encounters/sleeping-wolf.jpg) | ![A wolf leaping at a blocking Mage](screenshots/road-encounters/wolf-pounce.jpg) |
 
-1. Follow the road north for about 175 m. Search the hillside 20–30 m to the left. Press **C** and sneak past the sleeping wolf. Walk or run back within four metres to wake it.
+1. Follow the road north for about 175 m. Search the hillside about 72 m to the left. Press **C** and sneak past the sleeping wolf. Walk or run back within four metres to wake it.
 2. Leave a few metres between you and the wolf. Sidestep when **Pounce** appears. On its next leap, hold **right mouse**. Check the one-metre shove on open ground, then block with your back to a tree.
 3. Lead it more than 21 m from its den. Keep a friend nearby while you escape. The wolf should switch targets. Once both players are over 15 m away, it should head home. Repeat with a camp guard in Reedford.
 4. Defeat the wolf. Check for **25 XP** on each character. Leave the area and return, then reload the character. The reward should appear only once.
@@ -39,7 +52,7 @@ In rain, compare a bare head with a visible Ranger hood. Hide the hood in **I** 
 | --- | --- |
 | ![A dire wolf waiting in the grass](screenshots/road-encounters/wolf.jpg) | ![Two swordsmen and a hooded archer beside the fire](screenshots/road-encounters/bandits.jpg) |
 
-1. On seed 681, continue north past the [sleeping wolf](#wolves-and-rain). Look to the right about 130 m before the next pass. Sneak within six metres of the awake wolf, then stand up. Press **Tab** to lock on.
+1. On seed 681, continue north past the [sleeping wolf](#wolves-and-rain). Look to the left about 130 m before the next pass. Sneak to about 11 m in front of the awake wolf, then stand up. Press **Tab** to lock on.
 2. Visit Reedford on the same seed. The [first camp](screenshots/road-encounters/empty-camp.jpg) is empty. The second has a single guard.
 3. Try the command below. The second fire has two swordsmen and a bowman. In a co-op camp fight, have one player fall back while another steps in. Look for [the current target and attack hint](screenshots/road-encounters/reedford.jpg) below the seed. Return after a trip to town and check that defeated guards stay down.
 
@@ -137,7 +150,7 @@ One barn starts open and one locked. Press **F** at the [lock](screenshots/playt
 
 ## Compare the three classes
 
-- Hold **W** to jog. Press **V** to [walk without a popup](screenshots/walk-toggle.png). Press **C** to [sneak with the indicator visible](screenshots/sneaking.png). Return to a jog and hold **Shift** to lean into a sprint and spend eight stamina per second. Listen for softer steps as you cross grass, wood and water.
+- Hold **W** to jog. Press **V** to [walk without a popup](screenshots/walk-toggle.png). Press **C** to [sneak with the indicator visible](screenshots/sneaking.png). Return to a jog and hold **Shift** to lean into a sprint and spend eight stamina per second with your weapon sheathed. Listen for softer steps as you cross grass, wood and water.
 - Tap **Space** beside a low fence as a Warrior or [Mage](screenshots/playtest/vault-mage.jpg). Both need room above the fence and a clear landing. Try again on open ground as a Rogue. Jump from a standstill and press **W + Shift** in midair. You should land in place. Sprint into the next jump and release the keys. The arc should carry you forward. Each takeoff costs 30 stamina.
 - Select **Ponytail** and use **Tailor** to choose a long cape. [Watch the rear and side views](screenshots/wildfire/cloak-and-ponytail.mp4) during a walk, jog, sprint and jump. The hem should lift over the boots. Compare [the old and new motion](screenshots/road-encounters/rogue-ponytail.mp4) on a Rogue. The tie stays in place as the tail swings with the stride, lifts on descent and settles after landing.
 - Equip [two daggers](screenshots/playtest/paired-guard.jpg) on a Rogue. Hold block, release, then sheathe with **H**. Watch the chest and shoulders rise while the feet stay planted. A cape stirs slightly in the breeze.
@@ -176,6 +189,12 @@ godot --headless --path . --fixed-fps 60 --script tests/movement.gd
 godot --headless --path . --fixed-fps 60 --script tests/survey.gd
 godot --headless --path . --fixed-fps 60 --script tests/road_encounters.gd
 godot --headless --path . --fixed-fps 60 --script tests/wolf_hunt.gd
+godot --headless --path . --fixed-fps 60 --script tests/wolf_ragdoll.gd
+godot --headless --path . --fixed-fps 60 --script tests/combat_stamina.gd
+godot --headless --path . --fixed-fps 60 --script tests/bleeding.gd
+godot --headless --path . --fixed-fps 60 --script tests/farm_edges.gd
+godot --headless --path . --fixed-fps 60 --script tests/debug_chest.gd
+godot --headless --path . --script tests/debug_chest_party.gd -- 2
 godot --headless --path . --fixed-fps 60 --script tests/rain_exposure.gd
 godot --headless --path . --script tests/pursuit_party.gd -- 2
 godot --headless --path . --fixed-fps 60 --script tests/hair_motion.gd

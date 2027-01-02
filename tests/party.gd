@@ -215,11 +215,24 @@ func guest(nickname: String, invite: String) -> void:
 
 
 # Exercise every slot on one guest, including the high bits for fitted boots and chests.
+# Stage only the equipment used in this part of the test. The complete
+# gear catalog lives in the chest and cannot all fit in a 9x8 pack.
+func pack(inventory: Node, items: Array) -> void:
+	for item in inventory.gear.cells.keys():
+		if item not in items and not inventory.gear.transfer(item):
+			fail("Cannot stow " + item)
+	for item in items:
+		if inventory.gear.stored(item) and inventory.gear.owns(item) and not inventory.gear.transfer(item):
+			fail("Cannot take " + item)
+	inventory._refresh()
+
+
 func check_fitted_set(inventory: Node, player: Node, local_id: int, owner_id: int, style: String) -> bool:
 	var pieces: Array = inventory.Gear.SETS[style]
 	var outfit: Array = pieces + ["Cape"]
 	var rare: bool = style in inventory.Gear.RELICS
 	if local_id == owner_id:
+		pack(inventory, outfit)
 		if rare:
 			for piece: String in pieces:
 				if not inventory.gear.discover(piece, Vector3.ZERO, 23) or not inventory.gear.pickup(piece, Vector3.ZERO):
@@ -288,6 +301,7 @@ func check_cloaks(inventory: Node, player: Node, ids: Array, local_id: int) -> b
 	var sets := ["IronPlate", "IronChain", "Robes", "SteelPlate"]
 	var style: String = sets[ids.find(local_id)]
 	var outfit: Array = inventory.Gear.SETS.get(style, [style]) + ["Cape"]
+	pack(inventory, outfit)
 	for item in outfit:
 		inventory._toggle(item)
 	await create_timer(0.48).timeout
@@ -449,6 +463,7 @@ func check_world() -> void:
 			return
 	if not await check_cloaks(inventory, player, ids, local_id):
 		return
+	pack(inventory, [own])
 	inventory.board.get_node(own).activated.emit()
 	await create_timer(0.45).timeout
 	for i in count:
@@ -480,6 +495,7 @@ func check_world() -> void:
 	var armor := ["Robes", "SteelPlate", "Oriental", "IronScale"]
 	var local_style: String = armor[ids.find(local_id)]
 	var local_pieces: Array = inventory.Gear.SETS.get(local_style, [local_style])
+	pack(inventory, local_pieces)
 	for piece in local_pieces:
 		inventory._toggle(piece)
 	await create_timer(0.45).timeout
@@ -522,6 +538,7 @@ func check_world() -> void:
 			return
 	if not await sync_pose("helmet removal"):
 		return
+	pack(inventory, ["Sword", "Staff", "Dagger", "SecondDagger", "Mace", "Torch", "RoundShield", "Shield"])
 	inventory._toggle("Torch")
 	await create_timer(0.45).timeout
 	for id in ids:
@@ -779,6 +796,8 @@ func check_world() -> void:
 		var direction := Vector3.FORWARD.rotated(Vector3.UP, i * PI / 2.0)
 		var start: Vector3 = walk_start if id == attacker else lobby.SPAWNS[i]
 		var speed: float = player.slow_walk_speed if id == 1 else player.walk_speed
+		if id != 1 and actor.model.human.drawn_id:
+			speed *= 0.9
 		var expected := start + direction * speed * 0.7
 		if actor.position.distance_to(expected) > 0.4:
 			fail("Position mismatch for %s on %s" % [id, local_id])
@@ -787,6 +806,7 @@ func check_world() -> void:
 	if not await sync_pose("idle"):
 		return
 	# Each peer dodges in its own camera space. Only the host has the teleport perk.
+	var before_stamina: float = player.stamina.current
 	var before: Vector3 = player.position
 	for down in [true, false, true, false]:
 		var tap := InputEventKey.new()
@@ -802,8 +822,8 @@ func check_world() -> void:
 			return
 	await create_timer(0.65).timeout
 	var travel: Vector3 = player.orbit.basis.x * Dodge.DISTANCE[Dodge.kind_for(player.model.base_class, local_id == 1)]
-	if player.dodge.active or player.position.distance_to(before + travel) > 0.05 or player.stamina.current != 70:
-		fail("Wrong local dodge distance or cost")
+	if player.dodge.active or player.position.distance_to(before + travel) > 0.05 or absf(player.stamina.current - (before_stamina - 30.0)) > 0.4:
+		fail("Dodge error %.3f m, stamina %.2f to %.2f" % [player.position.distance_to(before + travel), before_stamina, player.stamina.current])
 		return
 
 	# Reverse roles in a two-player session to exercise both RPC paths.

@@ -37,6 +37,8 @@ func run() -> void:
 		for action in ["move_left", "move_right", "move_forward", "move_back"]:
 			var paired: bool = kit in [G.Dagger | G.SecondDagger, G.Sword | G.Staff]
 			for hand in (2 if paired else 1):
+				# Isolate each contact from the previous loadout's stamina cost.
+				player.stamina.current = player.stamina.MAXIMUM
 				target.health = target.max_health
 				Input.action_press(action)
 				Input.action_press("attack")

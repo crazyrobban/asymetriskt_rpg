@@ -6,8 +6,8 @@ const Route := preload("res://levels/world/north_road/route.gd")
 enum Kind { WOLF, BANDIT, ARCHER }
 const CAMPSIDE := [Vector3(-1.22, 0, 0.62), Vector3(1.21, 0, 0.36), Vector3(0.13, 0, 2.48)]
 const MIN_GAP := 88.0
-const MIN_ROAD := 20.0
-const MAX_ROAD := 30.0
+const MIN_ROAD := 47.0
+const MAX_ROAD := 82.0
 
 
 class Post:
@@ -44,7 +44,7 @@ func _init(route: Route) -> void:
 			continue
 		var rng := route.random_stream("wolves", zone)
 		var count := rng.randi_range(1, 2) + int(not area.fields)
-		for attempt in 64:
+		for attempt in 224:
 			if count == 0:
 				break
 			var z := -zone * Route.LENGTH - rng.randf_range(105.0, Route.LENGTH - 85.0)
@@ -61,14 +61,14 @@ func _init(route: Route) -> void:
 		var rng := route.random_stream("trail wolves", trail.side)
 		var count := rng.randi_range(1, 2) + int(trail.profile.danger == "High")
 		var path := trail.road
-		for attempt in 50:
+		for attempt in 240:
 			if count == 0:
 				break
 			var d := rng.randf_range(215.0, path.get_baked_length() - 215.0)
 			var foot := path.sample_baked(d)
 			var normal := (path.sample_baked(d + 1.0) - path.sample_baked(d - 1.0)).normalized().orthogonal()
 			var mark := foot + normal * rng.randf_range(MIN_ROAD, MAX_ROAD) * (-1 if rng.randi() % 2 else 1)
-			if absf(mark.x) < 139.0 or trail.distance_to_road(mark.x, mark.y) < MIN_ROAD:
+			if absf(mark.x) < 139.0 or absf(mark.x) > 206.0 or trail.distance_to_road(mark.x, mark.y) < MIN_ROAD:
 				continue
 			if _wolf(route, mark.x, mark.y, trail.point(foot)):
 				count -= 1
@@ -84,11 +84,15 @@ func _init(route: Route) -> void:
 
 
 func _wolf(route: Route, x: float, z: float, facing: Vector3) -> bool:
-	if Route.is_safe(z, x) or route.reserved(x, z, 4.0) or route.bank_distance(x, z) < 18.0:
+	if absf(x) > Route.WIDTH * 0.5 - 10.0 or Route.is_safe(z, x) or route.reserved(x, z, 8.0) or route.bank_distance(x, z) < 18.0:
 		return false
 	var p := Vector3(x, route.height(x, z), z)
-	if absf(p.y - facing.y) > 3.5 or p.distance_squared_to(route.cave.entrance) < 24.0 * 24.0:
+	if absf(p.y - facing.y) > 9.0 or p.distance_squared_to(route.cave.entrance) < 24.0 * 24.0:
 		return false
+	# Test a walking corridor around the den before accepting a hillside.
+	for side in [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN]:
+		if absf(route.height(x + side.x * 3, z + side.y * 3) - p.y) > 1.2:
+			return false
 	for post in posts:
 		if p.distance_squared_to(post.point) < MIN_GAP * MIN_GAP:
 			return false

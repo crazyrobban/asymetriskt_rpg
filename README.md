@@ -15,7 +15,7 @@ Open `project.godot` in Godot 4.8 and press **F5**. Choose [North Road](#north-r
 | Tab | [Lock onto an enemy](#target-lock) or cycle to the next one |
 | Middle mouse button | Release target lock and resume free camera movement |
 | V | Toggle a slower [upright walk](docs/screenshots/walk-toggle.png) for all movement directions |
-| Shift | Sprint while moving, spending 8 stamina per second |
+| Shift | Sprint for 8 stamina per second, or 8.4 with a weapon drawn |
 | Double-tap A or D | Dodge left or right relative to the camera |
 | **P** | Open the [character sheet](#character-skills-and-spell-book) and [choose a subclass](#subclasses-at-level-10) |
 | **I** | Open the [inventory](#equip-weapons-and-clothing) |
@@ -42,7 +42,7 @@ Open `project.godot` in Godot 4.8 and press **F5**. Choose [North Road](#north-r
 | Right mouse button | Hold to [raise both arms](docs/screenshots/unarmed-guard.png) and [reduce incoming damage](#shield-blocking). A [shield](docs/screenshots/blocking.png) appears below your character while blocking. |
 | Esc | Close a character page, open or close the [game menu](docs/screenshots/escape-menu.png) during play, or go back in menus |
 
-Start at a jog (3.4 m/s). Press **V** to walk at 1.35 m/s or press it again to jog. Stopping, sprinting or sneaking preserves your pace. Hold **Shift** to lean into a sprint. Running out of stamina drops you back to your selected pace until you recover 20 stamina.
+Start at a jog (3.4 m/s). Drawing a weapon slows jogging and sprinting by **10%** and raises sprint drain by **5%**. Press **H** to sheathe it. Jogging stays free. Press **V** to walk at 1.35 m/s or press it again to jog. Stopping, sprinting or sneaking preserves your pace. Hold **Shift** to lean into a sprint. Running out of stamina drops you back to your selected pace until you recover 20 stamina.
 
 As a Warrior or Mage, face a low farm fence at arm’s length and tap **Space**. You need clearance above the rail and a clear landing. A Rogue needs 30 stamina to jump. Pick your direction and pace before takeoff. Steering or holding **Shift** in midair leaves your path unchanged. You can jump again as soon as you land with enough stamina. Wall kicks and ledge climbs cost no extra stamina. [See the changes in motion](docs/playtest.md).
 
@@ -234,15 +234,17 @@ Follow the wheel ruts uphill into Frostgate Pass. Look back after a few steps to
 
 [Watch a wolf pounce and see the rain effects](docs/screenshots/road-encounters/wolves-and-rain.mp4) · [Try the hunt](docs/playtest.md#wolves-and-rain) · [Find the camps](docs/playtest.md#roadside-encounters)
 
-Look for dire wolves about **20–30 m** from the main road and both side routes. Roughly a third start [asleep](docs/screenshots/road-encounters/sleeping-wolf.jpg). Sneak with **C** to slip past. Moving normally within four metres or hitting the wolf wakes it.
+Look for dens **47–82 m** off the main road and side trails, among the grass and shrubs beyond the fields. Awake wolves [patrol the hillside](docs/screenshots/road-encounters/wolf-patrol.mp4), pause and sniff. Their forward 180° covers **17.2 m**. Behind them the range is **8.6 m**. Sneaking halves both distances.
 
-Wolves chase at **5.8 m/s**. When **Pounce** appears, sidestep the [leap](docs/screenshots/road-encounters/wolf-pounce.jpg) or hold block. A blocked leap pushes you back about a metre, less if a wall or tree stops you.
+Roughly a third start [asleep](docs/screenshots/road-encounters/sleeping-wolf.jpg). Sneak with **C** to slip past. Moving normally within four metres or hitting the wolf wakes it.
+
+Wolves chase at **5.8 m/s** and circle before striking. A pounce can cover **6.66 m**. When **Pounce** appears, sidestep the [leap](docs/screenshots/road-encounters/wolf-pounce.jpg) or hold block. A blocked leap pushes you back about a metre, less if a wall or tree stops you.
 
 Wolves and bandits keep fighting while a party member stays close. To break pursuit, draw the enemy at least **21 m** from home and get everyone more than **15 m** away. The three sanctuaries remain safe.
 
 Either Reedford campfire can be empty. At least one has [one to three bandits](docs/screenshots/road-encounters/bandits.jpg). Alert one and the others at that fire can join in. Press **Tab** to change targets. Watch for **Aim locked** and sidestep the archer’s shot.
 
-The seed sets the initial positions, sleeping wolves and camp guards. Defeated enemies stay down for the rest of the trip, including after a change of host. Each wolf awards **25 XP** per player. Bandits give no XP and neither drops loot. In solo play, **R** rolls a fresh journey.
+The seed sets the initial positions, sleeping wolves and camp guards. A killing blow sends a wolf tumbling in the direction of impact. Its body settles on the terrain. Defeated enemies stay down for the rest of the trip, including after a change of host. Each wolf awards **25 XP** per player. Bandits give no XP and neither drops loot. In solo play, **R** rolls a fresh journey.
 
 #### Searching the barns
 
@@ -533,7 +535,7 @@ The [spray](docs/screenshots/jugular-spray.jpg) can stain a player’s face, clo
 
 Use **Sweep** (default **Q**) in sword range to sweep a raider or imp off its feet. The sweep interrupts the enemy without dealing damage. A gold ring fills clockwise over **two seconds** above the fallen enemy. While **PRONE** is visible, start **W + left-click** to land a **20 HP** critical overhead. You or a teammate can finish the combo. The blade must connect, but it can land after the ring fills. Only the first successful critical uses the opening. Another sweep cannot extend it.
 
-To inflict **Bleed**, land **S + left-click** while the enemy is still prone. The sword angles down for the stab. It deals the usual 10 damage, then 2 damage every second for six seconds, even after the enemy stands up. Red droplets and a countdown show the remaining duration. A second prone stab restarts the six seconds without stacking damage. The overhead opportunity stays open until used or expired.
+To inflict **Bleed**, land **S + left-click** while the enemy is still prone. The sword angles down for the stab. It deals the usual 10 damage, then 2 damage every second for six seconds, even after the enemy stands up. A countdown shows the remaining duration. With Gore enabled, droplets collect in a growing pool and leave a trail as the enemy moves. A second prone stab restarts the six seconds without stacking damage. The overhead opportunity stays open until used or expired.
 
 [Prone stab](docs/screenshots/prone-stab.png) · [Bleed after recovery](docs/screenshots/bleeding.png) · [Prone timer](docs/screenshots/prone.png) · [Critical hit](docs/screenshots/critical.png)
 
@@ -637,18 +639,20 @@ Godot stores each slot locally under `user://characters/`. Older saves keep your
 
 ### Equip weapons and clothing
 
-Press **I** to open the [inventory](docs/screenshots/field-stats.png). Equipment slots sit to the left of the 24 × 21 backpack. In the preview on the right, drag to rotate, scroll over a piece to [zoom in](docs/screenshots/field-inspection.png) and right-drag to pan. Scroll back out to see the whole outfit. The same controls work on the **P** character page.
+Press **I** to open the [inventory](docs/screenshots/road-encounters/backpack.jpg). Equipment slots sit to the left of the **9 × 8** backpack. In the preview on the right, drag to rotate, scroll over a piece to [zoom in](docs/screenshots/field-inspection.png) and right-drag to pan. Scroll back out to see the whole outfit. The same controls work on the **P** character page.
 
-The starter kit includes nine complete armor sets, robes, a Ranger hood, a cape, a torch, a sword, a mace, an axe, two daggers, a greatsword, a greataxe, a staff, a Firebolt Staff and two shields. Leave space for both items when switching from a pair to a two-handed weapon.
+A new pack holds a sword, dagger, both staves, torch, hood, cape and leather clothes. Press **F** at the [debug chest](docs/screenshots/road-encounters/debug-chest.jpg) near the [North Road start](docs/screenshots/road-encounters/trailhead.jpg) or in Combat Practice to try all 75 pieces. Choose **In bag** to store items. Each player has independent storage. Borrowing an unearned relic lasts only for the session. Leave space for both items when switching from a pair to a two-handed weapon.
 
 - Equip a hat, hood or helmet and tick [Hide helmet](docs/screenshots/wildfire/hidden-helmet.jpg) under its icon to show your hair. You keep the protection, condition and color. Your party sees the change and each character remembers it in `wardrobe.json`. The tailor still shows the piece while you dye it.
-- Hover over an icon or focus it with the keyboard to see its [stats](docs/screenshots/field-stats.png). Every item shows its remaining durability. Weapons also show the damage breakdown and the current class’s cooldown. Each armor piece shows its protection and the total you would have after equipping it. The Ranger hood is cosmetic. A cape prevents the rain penalty to stamina recovery.
-- Click an item or press **Enter** to equip or remove it. You can also drag it to its matching slot or a free spot in the backpack. Headgear, handwear and footwear take 2 × 2 cells. Chest armor, pants, cape, shield and weapons take 2 × 3 cells.
+- Hover over an icon or focus it with the keyboard to see its [stats](docs/screenshots/field-stats.png). Every item shows its remaining durability. Weapons also show damage, melee stamina cost and the current class’s cooldown. Each armor piece shows its protection and the total you would have after equipping it. The Ranger hood is cosmetic. A cape prevents the rain penalty to stamina recovery.
+- Click an item or press **Enter** to equip or remove it. You can also drag it to its matching slot or a free spot in the backpack. Headgear, handwear and footwear take 2 × 2 cells. Chest armor, pants, cape, shields and weapons take 2 × 3 cells. The torch takes 1 × 3.
 - Right-click an item, press **Delete** while focused or drag it to **Drop** to leave a pouch. Light, medium and heavy armor pouches have one, two and three straps respectively. Browse dropped items beneath the backpack to see their direction and distance. Close with **I** or **Esc**, walk within two metres and press **F** to collect the named pouch.
 
-Backpack positions, equipment and drop locations persist per character in `inventory.json`. Older saves keep valid item positions and use the extra columns for new pieces if their usual places are full. Direct F6 sessions use a temporary kit. The inventory pauses solo play. In co-op the game keeps running and everyone sees your outfit. Only you see and collect your drops.
+Backpack positions, equipment and drop locations persist per character in `inventory.json`. Older saves keep valid placements. Items that no longer fit are available at the debug chest with their condition and dyes intact. Direct F6 sessions use a temporary kit. The inventory pauses solo play. In co-op the game keeps running and everyone sees your outfit. Only you see and collect your drops.
 
 #### Placeholder weapon stats
+
+Melee costs stamina at the start of each attack, even on a miss. Punches cost **4**, daggers **6**, swords **10**, axes and maces **12**, staves **14**, greatswords **20** and greataxes **24**. Dual wielding charges only the striking hand. Firebolts use mana.
 
 Normal hits deal the sum of the three damage types. Both daggers use the same values. Special moves such as Trauma and helmet removal keep their own damage rules.
 
@@ -831,7 +835,7 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --path . --fixed-fps 60 --audio-driver Dummy --script tests/fire_weather.gd` | Ignite five successive plots, interrupt a sixth with rain, return to a smoking trunk and compare oak silhouettes in the wind. |
 | `godot --headless --path . --script tests/wildfire_party.gd -- 4` | Cast while the host is away, then compare the last scorched row after rain. Repeat with `-- 2` for a host cast. |
 | `godot --headless --path . --fixed-fps 60 --script tests/road_encounters.gd` | Compare 96 seeds. Sneak up on a wolf, fight, return and visit empty and guarded camps. |
-| `godot --headless --path . --fixed-fps 60 --script tests/wolf_hunt.gd` | Test sleeping wolves, movement, pounces, sidesteps and a blocked leap against a wall. |
+| `godot --headless --path . --fixed-fps 60 --script tests/wolf_hunt.gd` | Test wolf sight, sleep, circling, pounces, sidesteps and blocked leaps. |
 | `godot --headless --path . --script tests/pursuit_party.gd -- 2` | Kite a wolf across its old boundary, switch targets and escape together. |
 | `godot --headless --path . --fixed-fps 60 --script tests/rain_exposure.gd` | Check skin exposure, drying, hidden hoods and crystal steam. |
 | `godot --headless --path . --script tests/encounter_party.gd -- 4` | Fight a wolf while the host is away. Use `-- 2` to have the host join in. |

@@ -67,8 +67,16 @@ func run() -> void:
 	var board: Control = panel.board
 	var hat: Control = board.get_node("Hat")
 	var sword: Control = board.get_node("Sword")
+	check(Gear.GRID == Vector2i(9, 8), "Backpack dimensions")
+	# Inspect the entire collection through the real, limited grid.
+	for item in gear.cells.keys():
+		check(gear.transfer(item), "Could not store " + item)
 	for item in Gear.ITEMS:
+		check(gear.transfer(item), "Could not fetch " + item)
+		board.refresh()
 		var expected := Vector2i(2, 2) if Gear.slot(item) in ["Hat", "Gloves", "Shoes"] else Vector2i(2, 3)
+		if item == "Torch":
+			expected = Vector2i(1, 3)
 		check(Gear.footprint(item) == expected and gear.fits(item, gear.cells[item]), "Bad fit " + item)
 		var tile: Control = board.get_node(item)
 		check(tile.icon != null and tile.size == Vector2(expected) * board.CELL, "Missing tile " + item)
@@ -100,6 +108,11 @@ func run() -> void:
 			check_weapon(item, text)
 		else:
 			check(not text.contains("Base damage"), "Unexpected damage on " + item)
+		await mouse(Vector2(815, 500))
+		check(gear.transfer(item), "Return to chest " + item)
+	for item in ["Sword", "Mace", "Dagger", "Brigandine", "Hat", "CutthroatBoots"]:
+		check(gear.transfer(item), "Drag fixture " + item)
+	board.refresh()
 	await mouse(Vector2(815, 500))
 	check(not board.details.visible, "Stats did not close on exit")
 	# Hold a set while crossing another item to reach the turntable.
@@ -150,6 +163,10 @@ func run() -> void:
 	check(gear.ground.has("Sword") and not gear.worn, "Right-click did not drop")
 	# Paired weapons persist, and two-handed swaps must never lose a displaced item.
 	check(not gear.toggle("Shield") and not gear.toggle("SecondDagger"), "Orphan off-hand equipment")
+	for piece in gear.cells.keys():
+		check(gear.transfer(piece), "Store before pairing")
+	for piece in ["Axe", "Mace", "Dagger", "Shield", "SecondDagger", "Greatsword", "Torch"]:
+		check(gear.transfer(piece), "Fetch before pairing")
 	for main in ["Axe", "Mace", "Dagger"]:
 		var other := "SecondDagger" if main == "Dagger" else "Shield"
 		check(gear.toggle(main) and gear.toggle(other), "Pairing failed " + main)
@@ -159,6 +176,10 @@ func run() -> void:
 		check(gear.cells.has(main) and gear.cells.has(other), "Displaced gear missing")
 		check(gear.toggle("Greatsword"), "Return greatsword")
 	var kit := Gear.new({})
+	for piece in kit.cells.keys():
+		check(kit.transfer(piece), "Store before torch test")
+	for piece in ["Sword", "Dagger", "Shield", "SecondDagger", "Greatsword", "Torch", "Staff"]:
+		check(kit.transfer(piece), "Fetch before torch test")
 	check(kit.toggle("Staff") and kit.toggle("Sword") and Gear.off_hand(kit.worn) == Gear.ITEMS.Staff,
 			"Cannot pair a staff with a sword")
 	check(kit.toggle("Sword") and kit.worn == Gear.ITEMS.Staff, "Staff did not return to main hand")
@@ -203,6 +224,8 @@ func run() -> void:
 
 func check_weapon(item: String, text: String) -> void:
 	var stats: Dictionary = Gear.WEAPON_DAMAGE[Gear.ITEMS[item]]
+	var cost := preload("res://player/melee.gd").stamina_cost(Gear.ITEMS[item])
+	check(text.contains("%d stamina" % cost), item + " shows the wrong stamina cost")
 	var total := 0
 	for kind in ["piercing", "slashing", "blunt"]:
 		var points: int = stats[kind]

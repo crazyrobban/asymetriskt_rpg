@@ -28,6 +28,7 @@ var _heading := 0.0
 var _pace := Vector3.ZERO
 var _side := 1
 var _idle := 0.0
+var _returning := false
 var _stuck := 0.0
 var _send_in := 0.0
 var _last_pose := 0
@@ -110,7 +111,7 @@ func _place(exclude: Array[RID]) -> void:
 		query.transform = Transform3D(Basis.IDENTITY, floor_hit.position + Vector3.UP * (shape.radius + 0.13))
 		if space.intersect_shape(query, 1).is_empty():
 			home = floor_hit.position
-			if sleeping():
+			if actor is Wolf:
 				actor.lie_on(floor_hit.normal)
 			break
 	if not driver and actor.health > 0:
@@ -118,6 +119,9 @@ func _place(exclude: Array[RID]) -> void:
 
 
 func assign(peer: int, local_id: int, player: CharacterBody3D) -> void:
+	_returning = peer == 0 and driver != 0
+	if peer and actor is Wolf:
+		actor.hunt(_side)
 	driver = peer
 	if driver and sleeping():
 		actor.wake()
@@ -153,7 +157,49 @@ func advance(delta: float) -> void:
 	_return(delta)
 
 
+# The town clock is shared even when only a guest has the den loaded.
+# The path is sampled in home space, so it also survives a stream reload.
+func wander_pose() -> Transform3D:
+	var time: float = actor.get_parent().road.street_time
+	var clock := fposmod(time + absf(post.point.z), 19.0)
+	var a := Vector3(3.25 * _side, 0.0, 0.8)
+	var b := Vector3(-2.75 * _side, 0.0, 1.85)
+	var offset := Vector3.ZERO
+	var facing := Vector3.FORWARD
+	if clock >= 3.4:
+		offset = offset.move_toward(a, Wolf.WALK_SPEED * (clock - 3.4))
+		facing = a
+	if clock >= 8.25:
+		offset = offset.move_toward(b, Wolf.WALK_SPEED * (clock - 8.25))
+		facing = b - a
+	if clock >= 16.0:
+		offset = offset.move_toward(Vector3.ZERO, Wolf.WALK_SPEED * (clock - 16.0))
+		facing = Vector3.FORWARD if offset.is_zero_approx() else -b
+	var angle := post.heading + atan2(-facing.x, -facing.z)
+	return Transform3D(Basis(Vector3.UP, angle), home + offset.rotated(Vector3.UP, post.heading))
+
+
+func _wander(delta: float) -> void:
+	var way := wander_pose().origin - actor.position
+	way.y = 0.0
+	actor.state = State.IDLE
+	actor.velocity = Vector3.ZERO
+	if way.length_squared() > 0.055 * 0.055:
+		var azimuth := atan2(-way.x, -way.z)
+		actor.rotation.y = rotate_toward(actor.rotation.y, azimuth, 4.3 * delta)
+		if absf(angle_difference(azimuth, actor.rotation.y)) < 0.48:
+			actor.velocity = way.normalized() * minf(way.length() / delta, Wolf.WALK_SPEED * 1.16)
+			_walk(delta, minf(way.length(), 0.5))
+			return
+	elif actor.position.distance_squared_to(home) < 0.16:
+		actor.rotation.y = rotate_toward(actor.rotation.y, post.heading, delta * 2.1)
+	actor._animate(delta)
+
+
 func _return(delta: float) -> void:
+	if here and actor is Wolf and not sleeping() and not _returning:
+		_wander(delta)
+		return
 	var way := home - actor.position
 	if not here or _stuck > 2.2:
 		actor.position = home
@@ -167,6 +213,7 @@ func _return(delta: float) -> void:
 		actor.velocity = way.normalized() * minf(way.length() / delta, actor.chase_speed * 0.69)
 		_walk(delta, minf(0.65, way.length()))
 		return
+	_returning = false
 	actor.state = State.IDLE
 	actor.velocity = Vector3.ZERO
 	actor.rotation.y = lerp_angle(actor.rotation.y, post.heading, minf(1.0, delta * 4.0))
@@ -187,7 +234,7 @@ func _walk(delta: float, probe := 0.65) -> void:
 	var pose := actor.global_transform.translated(Vector3.UP * 0.15)
 	# A steep but walkable upslope can touch the bottom of the probe.
 	# Let move_and_slide handle the floor instead of sidestepping it.
-	if actor.state == State.CHASE and actor.test_move(pose, direction * probe, _obstacle) \
+	if actor.state in [State.CHASE, State.IDLE] and actor.test_move(pose, direction * probe, _obstacle) \
 			and _obstacle.get_normal().y < cos(actor.floor_max_angle):
 		for turn in [0.87, -0.87, 1.5, -1.5]:
 			var detour := direction.rotated(Vector3.UP, turn * _side)
@@ -221,7 +268,8 @@ func receive(point: Vector3, angle: float, velocity: Vector3, state: int, time: 
 	# Validate travel since the last packet, not distance from the den.
 	# Allow the initial ground correction, dropped packets and a full leap.
 	var now := Time.get_ticks_msec()
-	var travel := 4.0 + actor.chase_speed * (now - _last_pose) * 0.001
+	var allowance := Wolf.LEAP + 0.7 if actor is Wolf and swing == Motion.POUNCE else 4.0
+	var travel := allowance + actor.chase_speed * (now - _last_pose) * 0.001
 	if not point.is_finite() or not velocity.is_finite() or not is_finite(angle) or not is_finite(time) \
 			or point.distance_to(_goal) > travel or state not in [State.CHASE, State.SWING, State.RECOVER]:
 		return
@@ -232,8 +280,10 @@ func receive(point: Vector3, angle: float, velocity: Vector3, state: int, time: 
 	_heading = angle
 	_pace = velocity.limit_length(16.0 if swing == Motion.POUNCE else actor.chase_speed)
 	if state in [State.SWING, State.RECOVER] and actor.motion.swing != swing:
-		actor.choose_strike(swing == Motion.ALTERNATE)
-		actor.motion.swing = swing
+		if swing == Motion.POUNCE:
+			actor.pounce()
+		else:
+			actor.choose_strike(swing == Motion.ALTERNATE)
 	actor.state = state
 	actor.elapsed = clampf(time, 0.0, 3.0)
 

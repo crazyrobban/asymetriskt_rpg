@@ -104,10 +104,10 @@ func exercise(player: CharacterBody3D, kind: int) -> void:
 		tap(KEY_D)
 		tap(KEY_D)
 		await frames(4)
-		var cost := 30 if action == "jump" else 0
+		var cost := 30 if action == "jump" else (4 if action == "attack" else 0)
 		check(player.stamina.current == 100 - cost and not player.dodge.active, "Dodged during " + action)
 		Input.action_release(action)
-		await frames(160 if action == "jump" else 72)
+		await frames(160 if action == "jump" else 90)
 	for code in [KEY_A, KEY_D, KEY_A, KEY_D]:
 		var side := -1 if code == KEY_A else 1
 		var start: Vector3 = player.position

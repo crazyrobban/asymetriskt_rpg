@@ -28,7 +28,8 @@ func run() -> void:
 	var panel: Node = current_scene.inventory
 	var player: CharacterBody3D = panel.player
 	var gear: Gear = panel.gear
-	check(gear.worn == (G.Sword | G.Shield) and gear.cells.has("RoundShield"), "Legacy heater")
+	check(gear.worn == (G.Sword | G.Shield) and gear.transfer("RoundShield"), "Legacy heater")
+	check(gear.transfer("Cape") and gear.transfer("Pants"), "Clear space to try both shields")
 	check(gear.durability.RoundShield == 100 and gear.durability.Shield == 100, "Default durability")
 	for item in Gear.SHIELD_STATS:
 		var bit: int = G[item]

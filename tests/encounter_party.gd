@@ -47,7 +47,6 @@ func check_world() -> void:
 		await Visit.at(road, edge)
 	if casting:
 		road.inventory._toggle("FireboltStaff")
-		await Visit.at(road, Hunt.approach(road, guard, 10.8, -4.1))
 	await create_timer(0.65).timeout
 	if not await sync_pose("ready for the hunt", 30):
 		return
@@ -63,7 +62,14 @@ func check_world() -> void:
 			fail("Guest pursuit missing on %d. Target %d, position %s" % [id, guard.driver, wolf.position])
 			return
 		await process_frame
-	await create_timer(0.92).timeout
+	# Circling can cross the three-metre marker before takeoff.
+	# Wait for the contact on the target peer, then compare all views.
+	if id == paul:
+		var strike := create_timer(3.0)
+		while player.health == player.MAX_HEALTH and strike.time_left > 0.0:
+			await physics_frame
+	if not await sync_pose("first contact", 5):
+		return
 	if (id == paul) != (player.health < player.MAX_HEALTH):
 		fail("Bite hit the wrong peer on %d, health %d" % [id, player.health])
 		return
@@ -76,6 +82,8 @@ func check_world() -> void:
 	if not await sync_pose("first bite"):
 		return
 	if casting:
+		# Enter the wider sight arc only after Paul has drawn the wolf.
+		await Visit.at(road, Hunt.approach(road, guard, 10.8, -4.1))
 		press(KEY_TAB)
 		if not player.is_on_floor() or not player.stasis._reachable(wolf):
 			fail("The Mage needs solid ground and a clear line to the wolf")
@@ -92,8 +100,18 @@ func check_world() -> void:
 	if not await sync_pose("held"):
 		return
 	if id == paul:
+		# A flank lands at a different angle on each run. Face the actual
+		# landing point and step within reach before throwing a punch.
+		var offset := wolf.position - player.position
+		player.orbit.rotation.y = atan2(-offset.x, -offset.z)
+		Input.action_press("move_forward")
+		for tick in 14:
+			await physics_frame
+			if player.position.distance_to(wolf.position) < 1.1:
+				break
+		Input.action_release("move_forward")
 		await _cast()
-	await create_timer(0.7).timeout
+	await create_timer(1.0).timeout
 	if wolf.health != wolf.max_health - Strike.DAMAGE:
 		fail("Guest punch on %d, enemy health %d at distance %.2f" % [id, wolf.health, wolf.position.distance_to(player.position)])
 		return

@@ -6,6 +6,8 @@ const Wounds := preload("res://enemies/gore/wounds.gd")
 const Gear := preload("res://inventory/gear.gd")
 const Tailor := preload("res://inventory/tailor.gd")
 const Bundle := preload("res://inventory/bundle.gd")
+const DebugStock := preload("res://inventory/debug_stock.gd")
+const Chest := preload("res://loot/loot_chest.gd")
 const LOAN_CONDITION := {Gear.Tailoring.DAMAGED: 20, Gear.Tailoring.NORMAL: 60, Gear.Tailoring.PRISTINE: 100}
 const OFFER := "Borrow three Very Rare sets. Changes are temporary and rewards pause until you return the gear."
 const TRIAL_HINT := "Borrowed gear   ·   XP and loot paused"
@@ -13,6 +15,8 @@ const DEFAULT_HINT := "Click to equip / remove  ·  Drag to move  ·  Right-clic
 
 @export var travel_kit := false
 var gear: Gear
+var debug_chest: Chest
+var stock: DebugStock
 var online := false
 var tailor := Tailor.new()
 var _facing := 0.0
@@ -52,6 +56,53 @@ func _ready() -> void:
 	board.drop.connect(func(item): _finish(gear.drop(item, player.position, player.model.rotation.y)))
 	board.move.connect(func(item, cell): _finish(gear.move_to_bag(item, cell)))
 	_refresh()
+
+
+func place_debug_chest(parent: Node, at: Vector3, yaw := 0.0) -> void:
+	debug_chest = preload("res://loot/loot_chest.tscn").instantiate()
+	debug_chest.name = "DebugChest"
+	debug_chest.position = at
+	debug_chest.rotation.y = yaw
+	parent.add_child(debug_chest)
+	var label := Label3D.new()
+	label.text = "Debug chest"
+	label.font_size = 34
+	label.modulate = Color("ffe6ad")
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	label.position.y = 1.06
+	label.visibility_range_end = 12.0
+	debug_chest.add_child(label)
+	if not stock:
+		stock = DebugStock.new()
+		$Screen/Kit.add_child(stock)
+		stock.transfer.connect(_transfer)
+		stock.closed.connect(close)
+
+
+func _near_chest() -> bool:
+	return is_instance_valid(debug_chest) and not _owned_kit \
+			and player.global_position.distance_squared_to(debug_chest.global_position) <= 2.6 * 2.6
+
+
+func _transfer(item: String) -> void:
+	if not _near_chest() or not stock.visible or get_viewport().gui_is_dragging():
+		return
+	if not gear.transfer(item):
+		$Screen/Kit/Hint.text = "No room for %s. Store another item or rearrange your bag." % Gear.item_name(item)
+		return
+	_refresh()
+	var text := "Packed" if gear.cells.has(item) else "Stored"
+	$Screen/Kit/Hint.text = "%s   ·   %s" % [text, Gear.item_name(item)]
+
+
+func _open_chest() -> void:
+	open()
+	debug_chest.set_open(true)
+	preview.hide()
+	$Screen/Kit/Armor.hide()
+	$Screen/Kit/Tailor.disabled = true
+	$Screen/Kit/Relics.disabled = true
+	stock.present(board)
 
 
 # Solo Combat Practice offers a throwaway inventory. Keep the saved
@@ -114,7 +165,8 @@ func _borrow(style: String) -> void:
 	for item: String in Gear.SETS[style]:
 		gear.worn |= Gear.ITEMS[item]
 	gear.cells.clear()
-	gear.recover_drops()
+	gear.ground.clear()
+	gear._pack(Gear.STARTER)
 	_refresh()
 
 
@@ -206,6 +258,8 @@ func _update_view() -> void:
 		preview.model.animate_motion(0.0, 0.0, false, false)
 		Wounds.preview(player.model.human.skeleton, preview.model.human.skeleton)
 	board.refresh()
+	if stock:
+		stock.refresh()
 	screen.refresh(board)
 	$Screen/Kit/Ground.display(gear, player.position, player.orbit.rotation.y)
 	refresh_drops()
@@ -260,7 +314,7 @@ func _finish(ok: bool) -> void:
 
 
 func _open_tailor(item := "") -> void:
-	if not screen.visible or screen.page != Nav.Page.INVENTORY or get_viewport().gui_is_dragging():
+	if not screen.visible or screen.page != Nav.Page.INVENTORY or get_viewport().gui_is_dragging() or (stock and stock.visible):
 		return
 	board.finish_trial()
 	board.details.hide()
@@ -334,10 +388,12 @@ func _input(event: InputEvent) -> void:
 			else:
 				_notice = "Check bag space or save access"
 			_notice_until = Time.get_ticks_msec() + 1200
+		elif _near_chest():
+			_open_chest()
 
 
 func _process(_delta: float) -> void:
-	if online and screen.visible and player.health <= 0:
+	if online and screen.visible and (player.health <= 0 or (stock and stock.visible and not _near_chest())):
 		close()
 	if screen.visible or menu.visible or player.health <= 0 or not player.hud.visible or player.spell_ready or player.climb.active:
 		$Prompt.hide()
@@ -351,7 +407,7 @@ func _process(_delta: float) -> void:
 		if _focused:
 			_focused.highlight(true)
 	var hint := TRIAL_HINT if _owned_kit else ""
-	$Prompt.display(player, item, _notice if Time.get_ticks_msec() < _notice_until else hint)
+	$Prompt.display(player, item, _notice if Time.get_ticks_msec() < _notice_until else hint, _near_chest())
 
 
 func _prepare_spell(spell: StringName) -> void:
@@ -371,6 +427,14 @@ func _inspect_equipment(item: String, slot: String) -> void:
 
 
 func _leave_page() -> void:
+	if stock and stock.visible:
+		stock.hide()
+		if is_instance_valid(debug_chest):
+			debug_chest.set_open(false)
+		preview.show()
+		$Screen/Kit/Armor.show()
+		$Screen/Kit/Tailor.disabled = false
+		$Screen/Kit/Relics.disabled = false
 	if tailor.visible:
 		_leave_tailor(false)
 	board.finish_trial()

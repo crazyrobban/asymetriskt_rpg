@@ -108,6 +108,7 @@ func packs() -> void:
 
 
 func prepare(kit: int, distance: float, dodge := false) -> Demon:
+	player.stamina.current = player.stamina.MAXIMUM
 	while player.attack.progress < 1:
 		await physics_frame
 	player.model.human.wear(kit)

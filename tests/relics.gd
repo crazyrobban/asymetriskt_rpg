@@ -89,7 +89,9 @@ func check_odds() -> void:
 		check(kit.roll_relic(rng) == "", "Completed set rerolled")
 	check(kit.ground.size() == 15, "Missed a find")
 	kit.recover_drops()
-	check(kit.cells.size() == Gear.ITEMS.size(), "Lost item repacking full inventory")
+	check(kit.ground.is_empty() and kit.relics.size() == Gear.RELIC_ITEMS.size(), "Lost a recovered relic")
+	for piece in Gear.RELIC_ITEMS:
+		check(kit.owns(piece) and (kit.cells.has(piece) or kit.stored(piece)), "Unreachable relic")
 	for item in kit.cells:
 		check(kit.fits(item, kit.cells[item]), "Recovered pieces overlap")
 

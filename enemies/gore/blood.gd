@@ -1,9 +1,11 @@
 extends Node3D
 ## Cosmetic traces never participate in melee, targeting or pickup queries.
-## The two combat arenas share the flat test floor on physics layer 2.
+## Arenas use layer 2. North Road has sloped, streamed terrain on layer 1.
 
 const Splatter := preload("res://enemies/gore/splatter.gd")
 const FLOOR := 2
+const POOL_LIMIT := 32
+const POOLS := &"bleed_pools"
 const JET_BURSTS := 18
 const JET_DURATION := 0.3
 const WET := Color("8c0814")
@@ -19,8 +21,10 @@ var _last: Transform3D
 var _quiet := 0.0
 var _drip := 0.0
 var _droplets: Array[Dictionary] = []
+var _pending := Vector3.INF
 var _pool: Node3D
 var _growth := 0.0
+var _volume := 1.0
 var _rng := RandomNumberGenerator.new()
 var _drop_mesh := SphereMesh.new()
 
@@ -96,6 +100,29 @@ static func ooze(parent: Node, source: RigidBody3D, cut: Vector3) -> void:
 	fx._drip = 0.01
 
 
+# Tick messages may arrive outside the physics step. Snapshot the wound's
+# location here and project it onto the terrain on the next physics frame.
+static func bleed(actor: CharacterBody3D) -> void:
+	if not actor.get_node("/root/Preferences").values.gore:
+		return
+	var pools := actor.get_tree().get_nodes_in_group(POOLS)
+	var point := actor.global_position
+	for pool in pools:
+		if pool._pending.distance_squared_to(point) < 0.075:
+			return
+		if pool._pool and pool._pool.global_position.distance_squared_to(point) < 0.075:
+			pool._volume = minf(1.5, pool._volume + 0.09)
+			pool.set_physics_process(true)
+			return
+	if pools.size() >= POOL_LIMIT:
+		pools.front().queue_free()
+	var fx = new()
+	fx.name = "BleedPool"
+	fx._pending = point
+	actor.get_parent().add_child(fx, true)
+	fx.add_to_group(POOLS)
+
+
 func _drop(point: Vector3, velocity: Vector3, radius: float) -> void:
 	var drop := MeshInstance3D.new()
 	drop.mesh = _drop_mesh
@@ -117,21 +144,30 @@ func _spot(parent: Node3D, p: Vector3, radius: float, color: Color) -> void:
 	spot.scale = Vector3(radius, 0.0035, radius * _rng.randf_range(0.58, 0.94))
 
 
-func _floor(point: Vector3) -> Dictionary:
+func _floor(point: Vector3, mask := FLOOR) -> Dictionary:
 	var query := PhysicsRayQueryParameters3D.create(point + Vector3.UP * 0.35,
-			point - Vector3.UP * 2.5, FLOOR)
-	return get_world_3d().direct_space_state.intersect_ray(query)
+			point - Vector3.UP * 2.5, mask)
+	var space := get_world_3d().direct_space_state
+	var skip: Array[RID] = []
+	for attempt in 8:
+		var hit := space.intersect_ray(query)
+		if hit.is_empty() or hit.collider is StaticBody3D:
+			return hit
+		skip.append(hit.rid)
+		query.exclude = skip
+	return {}
 
 
 func _spread(point: Vector3) -> void:
 	_drip = 0.0
-	var hit := _floor(point)
-	if hit.is_empty():
+	var hit := _floor(point, FLOOR | 1)
+	if hit.is_empty() or hit.normal.y < 0.5:
 		return
 	_pool = Node3D.new()
 	_pool.name = "Puddle"
 	add_child(_pool)
-	_pool.position = hit.position + Vector3.UP * 0.002
+	_pool.position = hit.position + hit.normal * 0.003
+	_pool.basis = Basis(Quaternion(Vector3.UP, hit.normal))
 	_spot(_pool, Vector3.ZERO, 0.19, DARK)
 	for i in 7:
 		var offset := Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 7.0) * _rng.randf_range(0.08, 0.16)
@@ -140,6 +176,12 @@ func _spread(point: Vector3) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if _pending.is_finite():
+		_spread(_pending)
+		_pending = Vector3.INF
+		if not _pool:
+			queue_free()
+			return
 	if _spray:
 		_elapsed += delta
 		while _pulse < JET_BURSTS and _elapsed >= JET_DURATION * _pulse / JET_BURSTS and is_instance_valid(_neck):
@@ -163,9 +205,9 @@ func _physics_process(delta: float) -> void:
 				_drip = 0.14
 			if _source.sleeping or (_quiet > 0.36 and _source.linear_velocity.length() < 0.08):
 				_spread(point)
-	if _pool and _growth < 1:
-		_growth = minf(1.0, _growth + delta * 0.52)
-		var size := lerpf(0.03, 1.0, smoothstep(0, 1, _growth))
+	if _pool and _growth < _volume:
+		_growth = minf(_volume, _growth + delta * 0.74)
+		var size := maxf(0.03, _growth)
 		_pool.scale = Vector3(size, 1, size)
 	for i in range(_droplets.size() - 1, -1, -1):
 		var data := _droplets[i]
@@ -187,5 +229,5 @@ func _physics_process(delta: float) -> void:
 				_spot(self, hit.position, r * 2.2, WET if i % 3 else DARK)
 			drop.queue_free()
 			_droplets.remove_at(i)
-	if _drip == 0.0 and _droplets.is_empty() and (not _pool or _growth >= 1.0):
+	if _drip == 0.0 and _droplets.is_empty() and (not _pool or _growth >= _volume):
 		set_physics_process(false)

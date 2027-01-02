@@ -25,6 +25,7 @@ func run() -> void:
 		centre = road.plan.route_point(-297.0)
 		await Visit.at(road, centre)
 		await frames(24)
+		await check_sight()
 		await check_leap(false, false)
 		await check_leap(true, false)
 		await check_leap(false, true)
@@ -86,9 +87,43 @@ func pass_den(pace: String) -> void:
 	check(player.position.distance_to(den.home) < 3.4, "Failed to approach the den at " + pace)
 
 
+func check_sight() -> void:
+	den.assign(0, 1, player)
+	den.alerted = 0.0
+	player.position = centre
+	var encounters: Node = road.encounters
+	den.home = centre + Vector3.FORWARD * 22.0
+	wolf.position = den.home
+	encounters._watch()
+	check(den.here and not den.driver, "Sight checks need an awake, unengaged wolf")
+	for stealth in [false, true]:
+		player.sneaking = stealth
+		var distance := 8.6 if stealth else 17.2
+		for heading in [0.0, 72.0, -89.0, 90.0, -90.0, 91.0, -114.0, 180.0]:
+			wolf.rotation.y = PI + deg_to_rad(heading)
+			var limit := distance if absf(heading) <= 90 else distance * 0.5
+			for margin in [-0.08, 0.08]:
+				wolf.position = centre + Vector3.FORWARD * (limit + margin)
+				check((encounters._choose(den) == 1) == (margin < 0.0),
+						"Sight at %.1f degrees, %.2f m, stealth %s" % [heading, limit + margin, stealth])
+	player.sneaking = false
+	var wall := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	shape.shape = BoxShape3D.new()
+	shape.shape.size = Vector3(3.0, 3.0, 0.2)
+	wall.add_child(shape)
+	wall.position = centre + Vector3(0, 1.0, -5.0)
+	road.add_child(wall)
+	wolf.position = centre + Vector3.FORWARD * 12.0
+	wolf.rotation.y = PI
+	check(encounters._choose(den) == 0, "Increased sight saw through cover")
+	wall.queue_free()
+	await frames(2)
+
+
 func stage() -> void:
 	den.assign(0, 1, player)
-	den.home = centre + Vector3.FORWARD * 4.35
+	den.home = centre + Vector3.FORWARD * (Wolf.LEAP + Wolf.BITE_GAP)
 	wolf.position = den.home
 	wolf.rotation.y = PI
 	wolf._cooldown = 0.0
@@ -114,20 +149,28 @@ func check_leap(wall: bool, evade: bool) -> void:
 	stage()
 	if not evade:
 		Input.action_press("block")
-	await frames(4)
+	var before := wolf.position
+	for tick in 90:
+		await physics_frame
+		if wolf.combat_hint() == "Pounce":
+			break
+		check(results.is_empty(), "Wolf attacked before circling")
+	check(absf(wolf.position.x - before.x) > 1.8, "Missing lateral flank before pounce")
+	var launch := wolf.position
 	check(wolf.combat_hint() == "Pounce", "No warning before the pounce")
 	if evade:
 		Input.action_press("move_right")
-	await frames(24)
+	await frames(31)
 	check(wolf.motion.player.current_animation == &"Pounce" and results.is_empty(), "Missing airborne windup")
 	var rig := wolf.motion.rig
 	check(rig.get_bone_global_pose(rig.find_bone("Paw.L")).origin.y > 0.31, "Paw did not lift")
-	await frames(33)
+	await frames(36)
 	Input.action_release("block")
 	Input.action_release("move_right")
-	var pushed := player.position.z - centre.z
+	var pushed := Vector2(player.position.x - centre.x, player.position.z - centre.z).length() if not evade else player.position.z - centre.z
 	print("Pounce result ", results, " wall ", wall, " sidestep ", evade, " push ", pushed)
-	check(wolf.position.distance_to(den.home) > 2.55, "The pounce stayed in place")
+	check(absf(wolf.position.distance_to(launch) - 6.66) < 0.1,
+			"Pounce length %.2f should double 3.33 metres" % wolf.position.distance_to(launch))
 	check(results.size() == 1, "The leap must resolve once")
 	if evade:
 		check(results == ["Miss"] and player.health == player.MAX_HEALTH and absf(pushed) < 0.1,

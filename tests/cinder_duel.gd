@@ -2,6 +2,8 @@ extends SceneTree
 ## Fight the entire trial through player inputs with each starting kit.
 ## Never set combatant HP, advance an animation or force an attack.
 
+const Melee := preload("res://player/melee.gd")
+const Dodge := preload("res://player/dodge.gd")
 const Slots := preload("res://characters/slots.gd")
 const King := preload("res://enemies/cinder_king/king.gd")
 const MOVES := ["move_forward", "move_right", "move_left", "move_back",
@@ -86,7 +88,7 @@ func fight(job: String) -> void:
 	var seen := {}
 	tap(KEY_ENTER)
 	var tick := 0
-	while tick < 60 * 210 and player.health > 0 and king.health > 0:
+	while tick < 60 * 420 and player.health > 0 and king.health > 0:
 		await physics_frame
 		tick += 1
 		seen[king.action] = true
@@ -96,7 +98,7 @@ func fight(job: String) -> void:
 		Input.action_release(action)
 	for i in 278:
 		await physics_frame
-	print("%s: %d swings, %.1f s, %d HP left" % [role, swings, tick / 60.0, player.health])
+	print("%s: %d swings, %.1f s, %d HP left, boss %d" % [role, swings, tick / 60.0, player.health, king.health])
 	if player.health <= 0 or king.health > 0 or not current_scene.has_node("Spoils") \
 			or not seen.has_all(King.ORDER + [King.FURY, King.WALK]):
 		push_error("%s did not complete both phases against all three moves" % role)
@@ -113,10 +115,13 @@ func act() -> void:
 	var range_limit := 1.47 if role == "Rogue" else 1.77
 	var advance := distance > range_limit
 	var evade := false
-	var attack := true
+	# Leave a dodge in reserve, and allow uninterrupted regeneration
+	# between bursts rather than spending every available point.
+	var price := Melee.stamina_cost(player.model.human.drawn_id)
+	var attack: bool = player.stamina.current >= Dodge.COST + price + 6.0
 	var frame := king.elapsed * King.Model.FPS
-	if king.action in [King.Assault.REAP, King.Assault.SUNDER]:
-		var strike := 40.0 if king.action == King.Assault.REAP else 50.0
+	if king.action == King.Assault.REAP:
+		var strike := 40.0
 		var left := (strike - frame) / (King.Model.FPS * king._pace)
 		var recovery: float = player.attack.attack_cooldown(player.model.human.drawn_id, role == "Rogue")
 		if left < recovery + 0.22 and left > -0.12:
@@ -126,16 +131,25 @@ func act() -> void:
 			for i in 2:
 				tap(KEY_A if side < 0 else KEY_D)
 			dodged = true
-	elif king.action == King.Assault.ASHFALL and frame > 33.0 and frame < 106.0:
-		advance = false
-		evade = true
+	elif king.action == King.Assault.SUNDER:
+		# Sidestep the marked lane on foot. Save the roll for Reap.
+		var left := (50.0 - frame) / (King.Model.FPS * king._pace)
+		if left < player.attack.attack_cooldown(player.model.human.drawn_id, role == "Rogue") + 0.64 and left > -0.07:
+			attack = false
+		if left < 0.61 and left > -0.07:
+			advance = false
+			evade = true
+	elif king.action == King.Assault.ASHFALL and frame < 109.0:
+		# Jog across the falling markers and regain stamina for the next burst.
+		advance = frame < 33.0 and advance
+		evade = frame > 33.0
 		attack = false
 	press = maxi(0, press - 1)
 	if attack and press == 0 and player.attack.progress == 1.0 and distance < range_limit + 0.19 and not player.dodge.active:
 		press = 3
 		direction = MOVES[swings % MOVES.size()]
 	button("attack", press > 0)
-	button("sprint", press == 0 and ((advance and distance > 2.6) or evade))
+	button("sprint", press == 0 and advance and distance > 3.8 and player.stamina.current > 80.0)
 	button("move_forward", direction == "move_forward" if press else advance)
 	button("move_back", press > 0 and direction == "move_back")
 	button("move_right", direction == "move_right" if press else evade and side > 0)

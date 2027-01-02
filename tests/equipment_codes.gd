@@ -51,7 +51,10 @@ func _initialize() -> void:
 	for item in fitted:
 		check(kit.toggle(item), "Equip " + item)
 	var snapshot := kit.worn
+	for item in kit.cells.keys():
+		check(kit.transfer(item), "Unable to stow " + item)
 	for item: String in Gear.SETS.Brigandine:
+		check(kit.transfer(item), "Unable to take " + item)
 		check(kit.move_to_bag(item, kit.cells[item]) and kit.worn == snapshot, "Moving bagged gear changed mask")
 		check(kit.drop(item, Vector3.ZERO, 0) and kit.worn == snapshot, "Dropping changed worn gear")
 		check(kit.pickup(item, Vector3.ZERO) and kit.worn == snapshot, "Recovering changed worn gear")

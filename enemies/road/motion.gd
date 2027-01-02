@@ -7,6 +7,7 @@ const Trail := preload("res://enemies/warband/ribbon.gd")
 const FPS := 30.0
 const IDLE := &"Idle"
 const RUN := &"Run"
+const WALK := &"Walk"
 const ATTACK := &"Attack"
 const ALTERNATE := &"Alternate"
 const POUNCE := &"Pounce"
@@ -32,6 +33,7 @@ var _channels: Dictionary[int, int] = {}
 var _reference: Dictionary[int, Quaternion] = {}
 var _contact := 0.0
 var _hurt := 0.0
+var look_side := 0.0
 var _turn := 0.0
 var _blink_in := 2.0
 
@@ -74,6 +76,11 @@ func idle(delta: float) -> void:
 func sleep(delta: float) -> void:
 	_loop(SLEEP, delta, 1.0)
 	finish.set_shader_parameter(&"blink", 1.0)
+
+
+func walk(delta: float, pace: float) -> void:
+	_end_trail()
+	_loop(WALK, delta, pace)
 
 
 func move(delta: float, pace: float) -> void:
@@ -164,7 +171,7 @@ func expression(delta: float, fallen := false) -> void:
 		_blink_in = 3.2 + sin(_time * 2.7)
 	var lid := 1.0 - smoothstep(0.005, 0.069, absf(_blink_in))
 	_hurt = 0.0 if fallen else maxf(0.0, _hurt - delta)
-	active = _hurt > 0.0
+	active = _hurt > 0.0 or not is_zero_approx(look_side)
 	var flash := 0.25 - (_reaction.length - _hurt)
 	finish.set_shader_parameter(&"blink", 1.0 if fallen else maxf(lid, smoothstep(0.14, 0.23, flash)))
 	finish.set_shader_parameter(&"recoil", smoothstep(0.0, 0.25, flash))
@@ -175,6 +182,16 @@ func expression(delta: float, fallen := false) -> void:
 func _process_modification_with_delta(_delta: float) -> void:
 	# Let a committed bite, blade or arrow still pass through the exact
 	# contact pose. The feet stay on the underlying locomotion clock.
+	if not is_zero_approx(look_side):
+		var neck := rig.find_bone(&"Neck")
+		var pose := rig.get_bone_global_pose(neck)
+		pose.basis = Basis(Vector3.UP, look_side * 0.54) * pose.basis
+		rig.set_bone_global_pose(neck, pose)
+		pose = rig.get_bone_global_pose(_head)
+		pose.basis = Basis(Vector3.UP, look_side * 0.46) * pose.basis
+		rig.set_bone_global_pose(_head, pose)
+	if _hurt <= 0.0:
+		return
 	var weight := 1.0
 	if player.current_animation == swing:
 		weight = smoothstep(0.05, 0.21, absf(_contact - player.current_animation_position))

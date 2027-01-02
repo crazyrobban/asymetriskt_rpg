@@ -297,17 +297,21 @@ func fall_pose(at: float) -> void:
 		landed.emit(Vector3(point.x, global_position.y, point.z), weight)
 
 
-func _die(impulse: Vector3) -> void:
+func _stop_fighting() -> void:
 	remove_from_group("enemies")
 	$Action.stop()
 	$Hit.position = $Impact.position
 	$Hit.play()
 	if has_node("Flank"):
 		$Flank.set_deferred("disabled", true)
+	motion.expression(0.0, true)
+
+
+func _die(impulse: Vector3) -> void:
+	_stop_fighting()
 	if is_zero_approx(_fall_time):
 		_drift = (global_basis.inverse() * impulse * 0.004).limit_length(0.42)
 		_drift.y = 0.0
 	velocity = Vector3.ZERO
-	motion.expression(0.0, true)
 	motion.fall(_fall_time)
 	set_physics_process(true)

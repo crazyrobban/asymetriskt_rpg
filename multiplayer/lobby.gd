@@ -364,6 +364,7 @@ func _prepare() -> void:
 		if not is_instance_valid(screen) or screen != _journey:
 			return
 		var practice := Practice.new()
+		level.inventory.place_debug_chest(level, Vector3(-3.3, 0, 0.65), 1.35)
 		practice.name = "Practice"
 		level.add_child(practice)
 		if session.hosting:

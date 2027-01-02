@@ -63,6 +63,7 @@ class Section:
 	var ridge := 0.0
 	var cut := 0.0
 	var crags: float
+	var hollow := 0.0
 	var end_distance: float
 	var canopy: float
 	var planted: bool
@@ -526,6 +527,13 @@ func section(z: float) -> Section:
 	row.water = site.kind == "river"
 	row.relief = lerpf(1.0, zone.terrain.relief, blend)
 	row.crags = zone.terrain.crags * blend
+	# Open an occasional side valley between the Frostgate landmarks.
+	# Keep the opposite cliff and the ridge behind the den intact.
+	if row.crags > 0.0 and edge > 62.0:
+		var gap := roundi(-z / INTERVAL)
+		var left := (gap + seed_value) % 2 == 0
+		var distance := absf(z + gap * INTERVAL)
+		row.hollow = (-1.0 if left else 1.0) * (1.0 - smoothstep(13, 46, distance))
 	row.end_distance = minf(-z, TOTAL + z)
 	if zone_at(z) >= BYWAY_START:
 		var lot := DISTRICTS.extent(site.kind)
@@ -569,6 +577,8 @@ func terrain_height(row: Section, x: float, bank: float, trail_offset: float) ->
 		var rock := _noise.get_noise_2d(x * 2.8, z * 2.8)
 		var width := 14.0 + 8.0 * _noise.get_noise_2d(x * 0.6, z * 0.3)
 		var ledge := smoothstep(width, width + 34.0 + noise * 17, side)
+		if (x - row.center) * row.hollow > 0.0:
+			ledge *= 1.0 - absf(row.hollow) * (1.0 - smoothstep(66, 107, side))
 		y += row.crags * ledge * (1.0 + 0.68 * noise + 0.32 * rock)
 	# Stagger the near foothills and distant spurs. Keep the final steep
 	# rise inside the playable heightmap, even at the widest point.

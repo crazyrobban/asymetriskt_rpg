@@ -32,11 +32,11 @@ Each rig uses metres, +Y forward and Z up in Blender. Godot faces −Z. Edit the
 | `giant_rat` | Pounce | Nip | 13 / 16 |
 
 - Keep the two markers in sync with `contact_frame` and `alternate_frame` in the matching enemy scene. Check `chase_speed` against the planted part of **Run**.
-- The wolf's 11-frame run matches 5.8 m/s. Its **Sleep-loop** keeps the paws grounded. **Pounce** launches on frame 10 and bites on frame 17. Keep the rig’s lift in `gaits.py` and the forward travel in `dire_wolf.gd` so walls stop a leap.
+- The wolf walks at 1.25 m/s on patrol. Its 11-frame run matches 5.8 m/s. Its **Sleep-loop** keeps the paws grounded. **Pounce** launches on frame 10, lands on 23 and bites on 24. Keep the rig’s lift in `gaits.py` and the forward travel in `dire_wolf.gd` so walls stop a leap.
 - Measure blades from **Hand.R** and bites along **Head**. Check each contact on the player capsule and repeat after a sidestep.
 - The archer draws the string with **Nock**. **Arrow** marks the release point. The held arrow shrinks at release as the separate projectile leaves the bow.
 - `reactions.py` starts **Hit** from the neutral guard. Keep the legs planted. Godot layers the rotation changes over the current action and suppresses them at the instant of contact.
-- **Fall** uses the skinned mesh to settle on the floor. Sweep plays the landing, holds it and reverses the action. A killing blow leaves the final pose at rest.
+- **Fall** uses the skinned mesh to settle on the floor. Sweep plays the landing, holds it and reverses the action. A visible wolf switches to the jointed body in `wolf_ragdoll.gd` on death. It freezes after settling. An unloaded wolf uses the final fall pose.
 
 ## Surface and portraits
 

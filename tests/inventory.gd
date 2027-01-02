@@ -49,6 +49,13 @@ func run() -> void:
 	check(panel.gear.cells.size() == Gear.STARTER_COUNT and panel.gear.worn == 0, "Starter items missing")
 	for item in ["Hat", "Cape", "Shirt", "Gloves", "Pants", "Shoes", "Axe", "Greatsword",
 			"Greataxe", "Staff", "Sword", "Shield", "RoundShield", "Mace", "Dagger", "SecondDagger"]:
+		if panel.gear.stored(item):
+			# Put away the previous weapons before choosing another kit.
+			for packed in panel.gear.cells.keys():
+				if Gear.ITEMS[packed] & Gear.WEAPONS:
+					check(panel.gear.transfer(packed), "Store " + packed)
+			check(panel.gear.transfer(item), "Withdraw " + item)
+			panel._refresh()
 		var tile := panel.board.get_node(item) as Control
 		tile.activated.emit()
 		check(panel.preview.model.human.skeleton.get_node(item).visible, "Preview missing " + item)
@@ -113,9 +120,11 @@ func run() -> void:
 	check(other.cells.size() == Gear.STARTER_COUNT, "Wrong starter kit")
 	other.relics.assign(Gear.RELIC_ITEMS)
 	other.recover_drops()
-	var collection := other.cells.keys()
-	check(collection.size() == Gear.ITEMS.size(), "Full collection does not fit")
+	var collection := Gear.ITEMS.keys()
+	for packed in other.cells.keys():
+		check(other.transfer(packed), "Store " + packed)
 	for item in collection:
+		check(other.transfer(item), "Fetch " + item)
 		check(other.drop(item, Vector3(49.8, 0, 49.8), 0), "Drop failed at edge for " + item)
 		if not other.ground.has(item):
 			quit(1)
@@ -129,6 +138,7 @@ func run() -> void:
 	check(other.ground.size() == collection.size(), "Reload lost pouches at corner")
 	for item in collection:
 		check(other.pickup(item, Vector3(49.8, 0, 49.8)), "Edge pickup failed")
+		check(other.transfer(item), "Could not return edge pickup")
 	var broken := Gear.new({"slot": 3})
 	check(not broken.toggle("Shirt") and not broken.drop("Hat", Vector3.ZERO, 0)
 			and broken.ground.is_empty() and broken.worn == 0, "Failed write changed ownership")

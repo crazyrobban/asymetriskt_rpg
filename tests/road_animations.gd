@@ -41,14 +41,14 @@ func run() -> void:
 		surfaces.append(m.finish)
 		var clips := [Motion.IDLE, Motion.RUN, Motion.ATTACK, Motion.ALTERNATE, Motion.HIT, Motion.FALL]
 		if actor is Wolf:
-			clips.append_array([Motion.SLEEP, Motion.POUNCE])
+			clips.append_array([Motion.SLEEP, Motion.POUNCE, Motion.WALK])
 		for clip: StringName in clips:
 			check(m.player.has_animation(clip), "missing " + clip)
 			if not m.player.has_animation(clip):
 				continue
 			var action := m.player.get_animation(clip)
 			check(action.get_track_count() >= m.rig.get_bone_count() / 2, "empty " + clip)
-			var loop: bool = clip in [Motion.IDLE, Motion.RUN, Motion.SLEEP]
+			var loop: bool = clip in [Motion.IDLE, Motion.RUN, Motion.SLEEP, Motion.WALK]
 			check((action.loop_mode == Animation.LOOP_LINEAR) == loop, "wrong playback mode for " + clip)
 			if loop:
 				check_loop(actor, clip, action.length)
@@ -101,7 +101,8 @@ func check_loop(actor: Enemy, clip: StringName, duration: float) -> void:
 		player.seek(minf(frame / Motion.FPS, duration - 0.00001), true)
 		var now := position(m.rig, "Foot.L")
 		var travel := (now - previous) * Motion.FPS
-		if absf(travel.z - actor.chase_speed) < 0.08 and absf(travel.y) < 0.12:
+		var speed := Wolf.WALK_SPEED if clip == Motion.WALK else actor.chase_speed
+		if absf(travel.z - speed) < 0.08 and absf(travel.y) < 0.12:
 			plants += 1
 		previous = now
 		lift = maxf(lift, now.y - foot.y)
@@ -116,7 +117,7 @@ func check_loop(actor: Enemy, clip: StringName, duration: float) -> void:
 	elif clip == Motion.IDLE:
 		check(breathing > 0.008 and lift < 0.01, "idle should breathe with feet grounded")
 	else:
-		check(lift > 0.035 and plants > 0, "running feet should lift and plant at pursuit speed")
+		check(lift > 0.035 and plants > 0, "feet should lift and plant at " + clip + " speed")
 
 
 func check_reaction(m: Motion) -> void:

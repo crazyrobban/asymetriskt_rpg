@@ -4,7 +4,7 @@ extends Control
 signal activated
 signal drop_requested
 
-const CELL := 21
+const CELL := 55
 
 var icon: Texture2D
 var original: Texture2D
@@ -120,9 +120,9 @@ func _draw() -> void:
 		area.size.y -= 21
 	else:
 		if rating:
-			area.size.y -= 11
+			area.size.y -= 18
 			draw_string(ThemeDB.fallback_font, Vector2(0, bounds.end.y - 2), "%d%%" % rating,
-					HORIZONTAL_ALIGNMENT_CENTER, size.x, 11, Color("ffac93") if damaged else Color("f1c782"))
+					HORIZONTAL_ALIGNMENT_CENTER, size.x, 15, Color("ffac93") if damaged else Color("f1c782"))
 		# Short marks keep the underlying cell dimensions legible.
 		for x in [bounds.position.x, bounds.end.x - 6]:
 			for y in range(CELL, int(size.y), CELL):

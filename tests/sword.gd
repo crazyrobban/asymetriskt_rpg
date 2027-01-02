@@ -176,7 +176,7 @@ func sprint_attack(player: CharacterBody3D) -> void:
 	Input.action_press("sprint")
 	Input.action_press("move_forward")
 	await frames(24)
-	check(is_equal_approx(-player.velocity.z, player.sprint_speed), "Sprint setup failed")
+	check(is_equal_approx(-player.velocity.z, player.sprint_speed * 0.9), "Drawn sprint setup failed")
 	Input.action_press("attack")
 	await player.attack_started
 	var stop := player.position

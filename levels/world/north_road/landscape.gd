@@ -104,6 +104,10 @@ func sample() -> void:
 				_cutouts[row] = _grid(_opening, row)
 	if sampling and sampling.cancelled():
 		return
+	if Route.ZONES[zone].fields:
+		_outskirts()
+		if sampling and sampling.cancelled():
+			return
 	_rng = plan.random_stream("wildflowers", zone)
 	for trail in plan.byways:
 		_trail_verges(trail, trail.road, 1)
@@ -486,3 +490,51 @@ func _verges(scree: float) -> bool:
 		if not tile.poses.is_empty():
 			_tiles.append(tile)
 	return true
+
+
+# Outside the road verge, sow clusters in two-dimensional batches. Testing a
+# generous footprint once per patch keeps all blades clear of cultivated land
+# without repeating the road and plot queries for every instance.
+func _outskirts() -> void:
+	_rng = plan.random_stream("pasture", zone)
+	for row in range(0, Route.LENGTH, 32):
+		if sampling and sampling.cancelled():
+			return
+		for col in range(-224, 224, 32):
+			var tile := Tile.new()
+			tile.index = Vector2i(col + 512, row)
+			for patch in 72:
+				var z := clampf(_north + row + _rng.randf() * 32, _north + 2.15, _north + Route.LENGTH - 2.15)
+				var x := col + _rng.randf() * 32
+				var distance := absf(x - plan.road_x(z))
+				if distance < 25 or _steep(x, z):
+					continue
+				var height := _ground_y(x, z)
+				if height > 19 or minf(-z, Route.TOTAL + z) < 20.0:
+					continue
+				var density := smoothstep(25.0, 42.0, distance) * (1.0 - smoothstep(12, 19, height))
+				var bank := plan.bank_distance(x, z)
+				if _rng.randf() > density or bank < 9.0 \
+						or plan.reserved(x, z, 2.6) or plan.trail_distance(x, z) < 6.0:
+					continue
+				var p := Vector3(x, height, z)
+				var shade := plan.forest(x, z)
+				var hue := _rng.randf_range(0.18, 0.8)
+				var roll := _rng.randf()
+				if roll < 0.084 and not plan.is_orchard(x, z, 2.0) and not plan.is_clearing(x, z):
+					_scatter("Shrub", p, _rng.randf_range(0.55, 1.28))
+				elif roll < 0.24:
+					_scatter("Fern" if shade > 0.54 else "Flowers", p, _rng.randf_range(0.66, 1.14))
+				for blade in _rng.randi_range(7, 14):
+					var spot := Vector2.from_angle(_rng.randf() * TAU) * sqrt(_rng.randf()) * 2.1
+					var px := x + spot.x
+					var pz := z + spot.y
+					# The river bends across a patch. Its edge need not be
+					# parallel to the row used for the centre sample.
+					if _steep(px, pz) or (bank < 13.0 and plan.bank_distance(px, pz) < 6.55):
+						continue
+					var point := Vector3(px, _ground_y(px, pz), pz)
+					_tuft(tile, point, _rng.randf_range(0.71, 1.36), hue + _rng.randf() * 0.12,
+							(1.0 - shade) * 0.45)
+			if not tile.poses.is_empty():
+				_tiles.append(tile)

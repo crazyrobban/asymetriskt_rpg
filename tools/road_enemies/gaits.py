@@ -1,4 +1,4 @@
-"""Grounded diagonal trot for the wolf, quick asymmetric bounds for the rat."""
+"""Four-beat walk, diagonal trot and pounce for the wolf, asymmetric bounds for the rat."""
 
 from functools import partial
 from math import cos, sin, tau
@@ -104,7 +104,8 @@ def actions(rat):
     }
     if not rat:
         clips["Sleep-loop"] = (108, sleep)
-        clips["Pounce"] = (strikes[-1][0], partial(pose, False, "pounce"))
+        clips["Walk-loop"] = (30, partial(pose, False, "walk"))
+        clips["Pounce"] = (strikes[-1][0]+7, partial(pose, False, "pounce"))
     return clips, {"Attack": 13 if rat else 17, "Alternate": 16 if rat else 14}
 
 
@@ -148,13 +149,32 @@ def pose(rat, action, s, frame, total):
     p = Pose(s)
     t = frame/total
     phase = tau*t
+    walk = action == "walk"
     run = action == "run"
     second = action == "alternate"
     pounce = action == "pounce"
+    if pounce:
+        # Stretch only the takeoff-to-contact interval. The unmodified bite
+        # and landing still line up with the muzzle hit test on frame 24.
+        if frame > 10:
+            frame = 10 + (frame-10)*.5 if frame < 24 else frame-7
+        t = frame/(total-7)
+        phase = tau*t
     strike = action == "attack" or second or pounce
     shift = Vector()
     swing = tilt = yaw = 0.
-    if run:
+    if walk:
+        # The pelvis follows the supporting hind leg while the shoulders
+        # counter-rotate. Let the head scan independently of the footfalls.
+        shift.z = -.019 - .017*cos(2*phase-.21)
+        shift.x = .036*sin(phase-.4)
+        swing = 4.7*sin(phase+.25)
+        tilt = 1.8*sin(2*phase-.7)
+        neck = -14 + 3.9*cos(2*phase+.3)
+        nod = 3.2 - 2.5*cos(2*phase-.2)
+        yaw = 5.3*sin(phase-.47)
+        gape = 5 + 2.4*sin(phase*2)
+    elif run:
         # Distances match the scene speeds. Alternate diagonals in the trot.
         shift.z = .001 - .026*sin(phase-.9) if rat else -.029-.031*cos(phase*2-2.31)
         shift.x = (.008 if rat else .025) * sin(phase+.83)
@@ -177,18 +197,18 @@ def pose(rat, action, s, frame, total):
         if pounce:
             # The collision body travels in Godot. This arc stays on the
             # rig, with the teeth back on the bite line at contact.
-            shift.z += .39*pulse(frame, 9, 13.5, 18)
+            shift.z += .48*pulse(frame, 9, 13.5, 18)
             tilt += 9*pulse(frame, 8, 11, 14) - 6*pulse(frame, 13, 15, 17)
         swing = 3*sin(phase)
         yaw = -5*pulse(t,0,.25,.4) + 10*pulse(t,.4,.52,.73)
     else:
-        sniff = sin(phase*5)*pulse(t,.31,.48,.86) if rat else 0
+        sniff = sin(phase*5)*pulse(t,.31,.48,.86) if rat else pulse(t,.30,.49,.79)
         shift.z = (.009 if rat else .012)*sin(phase*2)
         shift.x = .012*sin(phase)
         tilt = 1.4*sin(phase*2-.5)
         swing = 1.2*sin(phase)
-        neck = 2.5*sin(phase*2+.6) + 4*sniff
-        nod = -tilt*.8 + 1.9*sin(phase*3) - sniff*2
+        neck = 2.5*sin(phase*2+.6) + (4 if rat else -26)*sniff
+        nod = -tilt*.8 + 1.9*sin(phase*3) - sniff*(2 if rat else 13 + 3.5*sin(phase*9))
         yaw = 17*pulse(t,.03,.19,.35) - 13*pulse(t,.46,.74,.98)
         gape = 8 + (2.1 if rat else 4.3)*sin(phase*(5 if rat else 4))
     p.place("Hips", s.joints["Hips"]+shift, turn(swing,tilt*.38))
@@ -209,7 +229,17 @@ def pose(rat, action, s, frame, total):
             ground = s.joints[names[-1]].copy()
             ground.z -= (.002 if rear else -.0012) if rat else (.010 if rear else .006)
             pitch = flex = 0.
-            if run:
+            if walk:
+                # The hind paw lands shortly before the forepaw on its side.
+                cycle = t + (.5 if sign > 0 else 0) + (.21 if rear else 0)
+                reach, lift, progress = step(cycle, 1.25, .61, .095 if rear else .11)
+                ground.y += reach
+                ground.z += lift
+                flex = 38 * reach
+                if not rear:
+                    p.bend(names[0],rx(0),(sign*.006,.21*reach,.002))
+                pitch = -23*pulse(progress,.06,.33,.68) + 8*pulse(progress,.47,.76,.98)
+            elif run:
                 cycle = t + (.48*rear + (.115 if sign>0 else 0) if rat else (.5*rear + (.5 if sign>0 else 0)))
                 stride = (2.85 if rat else 5.8) * total/30.
                 stride_y, lift, progress = step(cycle, stride, .34 if rat else .387, .076 if rat else .166)
