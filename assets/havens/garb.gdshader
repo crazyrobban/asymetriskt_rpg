@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled, diffuse_burley;
+#include "res://assets/havens/fade.gdshaderinc"
 #include "res://player/skin/palette.gdshaderinc"
 
 // The upper body uses the original rig's elbow folds. The tunic, belts
@@ -11,6 +12,9 @@ uniform float worn = 0.0;
 uniform bool sleeves = false;
 
 void fragment() {
+	if (outside_crowd(VERTEX, FRAGCOORD.xy)) {
+		discard;
+	}
 	vec3 base = swatch(dye);
 	vec3 trim_color = swatch(trim);
 	vec3 cloth = COLOR.rgb;

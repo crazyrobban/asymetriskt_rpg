@@ -1,11 +1,15 @@
 shader_type spatial;
 render_mode cull_disabled, diffuse_burley;
+#include "res://assets/havens/fade.gdshaderinc"
 #include "res://player/skin/palette.gdshaderinc"
 
 uniform sampler2D fibres : repeat_enable, filter_linear_mipmap;
 uniform bool stains = true;
 
 void fragment() {
+	if (outside_crowd(VERTEX, FRAGCOORD.xy)) {
+		discard;
+	}
 	vec3 colour = COLOR.rgb;
 	vec3 grain = texture(fibres,UV * 3.2).rgb - .5;
 	float width = max(.0001,length(fwidth(UV)));
