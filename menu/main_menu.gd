@@ -24,9 +24,6 @@ func _ready() -> void:
 		tree.set_meta(&"opened_rooftops", true)
 		tree.change_scene_to_file.call_deferred("res://levels/rooftops/practice.tscn")
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	var prefs := get_node("/root/Preferences")
-	for block in [$Header, $Actions, $Active]:
-		prefs.fit_window(block, Vector2(338, 360))
 	var road: Button = $Actions/Play.duplicate()
 	road.name = "NorthRoad"
 	road.text = "North Road"

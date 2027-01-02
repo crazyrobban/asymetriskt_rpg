@@ -153,7 +153,8 @@ func _fit_hud() -> void:
 	route_map.offset_left = -RouteMap.WIDTH * 0.5
 	route_map.offset_right = route_map.offset_left + RouteMap.CENTER * 2
 	route_map.scale = Vector2.ONE * ratio * get_node("/root/Preferences").window_factor()
-	directions.scale = Vector2.ONE * minf(1, viewport.x / 880.0)
+	directions.scale = Vector2.ONE * minf(1, viewport.x / 880.0) * get_node("/root/Preferences").window_factor()
+	directions.position.y = 116.0 * directions.scale.y
 
 
 func _build(value: int) -> void:

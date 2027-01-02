@@ -3,8 +3,10 @@ extends CanvasLayer
 signal controls_enabled(enabled: bool)
 signal quit_requested
 
+const Settings := preload("res://menu/settings/settings.gd")
 const FADE_SECONDS := 0.18
 
+var settings: Settings
 var _online := false
 var _open := false
 var _fade: Tween
@@ -12,6 +14,8 @@ var _fade: Tween
 
 func _ready() -> void:
 	get_node("/root/Preferences").fit_window($Overlay/Panel)
+	get_node("/root/Preferences").fit_window($Overlay/Help)
+	%Settings.pressed.connect(_settings)
 	%Resume.pressed.connect(_toggle)
 	%Quit.pressed.connect(_quit)
 	%Controls.pressed.connect(_show_help.bind(true))
@@ -34,10 +38,29 @@ func configure_for_party(hosting: bool, alone := false) -> void:
 func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
-		if $Overlay/Help.visible:
+		if settings:
+			settings._cancel()
+		elif $Overlay/Help.visible:
 			_show_help(false)
 		else:
 			_toggle()
+
+
+func _settings() -> void:
+	if not _open or settings:
+		return
+	$Overlay/Panel.hide()
+	settings = Settings.new()
+	settings.in_game = true
+	settings.name = "GameSettings"
+	$Overlay.add_child(settings)
+	settings.closed.connect(func():
+		settings.hide()
+		settings.queue_free()
+		settings = null
+		$Overlay/Panel.show()
+		%Settings.grab_focus()
+	)
 
 
 func _show_help(enabled: bool) -> void:
@@ -56,6 +79,7 @@ func _toggle() -> void:
 	%Resume.disabled = not _open
 	%Quit.disabled = not _open
 	%Controls.disabled = not _open
+	%Settings.disabled = not _open
 	if _open:
 		controls_enabled.emit(false)
 		if not _online:

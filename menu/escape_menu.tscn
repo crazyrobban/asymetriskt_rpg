@@ -41,9 +41,9 @@ anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
 offset_left = -290.0
-offset_top = -218.0
+offset_top = -252.0
 offset_right = 290.0
-offset_bottom = 218.0
+offset_bottom = 252.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
@@ -69,7 +69,7 @@ vertical_alignment = 1
 offset_left = 62.0
 offset_top = 185.0
 offset_right = 518.0
-offset_bottom = 351.0
+offset_bottom = 453.0
 theme_override_constants/separation = 6
 
 [node name="Resume" type="Button" parent="Overlay/Panel/Actions"]
@@ -86,6 +86,13 @@ text = "Controls"
 flat = true
 script = ExtResource("4")
 
+[node name="Settings" type="Button" parent="Overlay/Panel/Actions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 60)
+text = "Settings"
+flat = true
+script = ExtResource("4")
+
 [node name="Quit" type="Button" parent="Overlay/Panel/Actions"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 62)
@@ -95,9 +102,9 @@ script = ExtResource("4")
 
 [node name="Hint" type="Label" parent="Overlay/Panel"]
 unique_name_in_owner = true
-offset_top = 397.0
+offset_top = 463.0
 offset_right = 580.0
-offset_bottom = 420.0
+offset_bottom = 490.0
 theme_override_colors/font_color = Color(0.94, 0.81, 0.59, 1)
 theme_override_font_sizes/font_size = 16
 text = "Quit returns to the main menu."

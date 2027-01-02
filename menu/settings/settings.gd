@@ -10,6 +10,7 @@ const LINE := Color("947643")
 const COUNTDOWN_MS := 10000
 
 @onready var prefs := get_node("/root/Preferences")
+var in_game := false
 var draft: Dictionary
 var choices: Array[String] = []
 var form: Panel
@@ -81,7 +82,7 @@ func _display_page(sizes: Array) -> void:
 	driver_button = _button(form, "driver", Rect2(286, 234, 306, 36), _open_drivers)
 	driver_button.disabled = prefs.drivers.current.is_empty()
 	prefs.drivers.checked.connect(_list_drivers)
-	_choice("ui_scale", "UI window scale", 275, prefs.UI_SCALES, 36)
+	_choice("ui_scale", "In-game UI scale", 275, prefs.UI_SCALES, 36)
 	_section("Performance", 315)
 	_choice("vsync", "VSync", 344, [false, true], 36)
 	_choice("fps_limit", "Frame limit", 385, prefs.FRAME_LIMITS, 36)
@@ -360,7 +361,7 @@ func _prompt_restart() -> void:
 	var detail := _label(dialog, message, Rect2(20, 86, 580, 40), 19)
 	detail.add_theme_font_override("font", ThemeDB.fallback_font)
 	detail.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	if OS.has_feature("editor"):
+	if OS.has_feature("editor") or in_game:
 		# Keep the editor's debugger and embedded window under the user's control.
 		_button(dialog, "Continue", Rect2(180, 164, 260, 50), _cancel, true).grab_focus()
 	else:
@@ -402,8 +403,6 @@ func _panel(id: String, bounds: Rect2, parent: Control = self) -> Panel:
 	panel.name = id
 	panel.add_theme_stylebox_override("panel", _box(Color("09141bf5"), LINE))
 	_place(parent, panel, bounds)
-	if parent == self:
-		prefs.fit_window(panel)
 	panel.draw.connect(func():
 		var inner := Rect2(Vector2.ZERO, panel.size).grow(-6)
 		panel.draw_rect(inner, Color(LINE, 0.45), false, 1)

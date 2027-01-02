@@ -48,6 +48,7 @@ func _ready() -> void:
 		get_tree().quit(probe)
 		return
 	drivers = GraphicsDrivers.new()
+	drivers.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(drivers)
 	# Honour --max-fps and --disable-vsync for this launch only.
 	_launch_limit = Engine.max_fps
@@ -174,7 +175,7 @@ func _scale_world() -> void:
 
 # Keep windows in the same 1280 × 720 coordinate system as their artwork.
 # Control transforms also transform mouse hit tests, drag targets and focus.
-# The scene, 3D resolution, full-screen shading and HUD keep their own scale.
+# The 3D resolution, screen effects and title menus stay at their native scale.
 func window_factor() -> float:
 	return float(values.ui_scale) / 125.0
 

@@ -57,7 +57,8 @@ func display(player: CharacterBody3D, item: String, feedback: String) -> void:
 		size = Vector2(416, ROW * lines.size() + 12)
 		queue_redraw()
 	if visible:
-		position = player.hud.size - size - Vector2(20, 32 + player.hud.loadout_height)
+		scale = player.hud.scale
+		position = (player.hud.size - size - Vector2(20, 32 + player.hud.loadout_height)) * scale
 
 
 func _draw() -> void:

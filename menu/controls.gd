@@ -28,7 +28,6 @@ var _online := false
 
 
 func _ready() -> void:
-	get_node("/root/Preferences").fit_window(self)
 	theme = Theme.new()
 	theme.default_font = ThemeDB.fallback_font
 

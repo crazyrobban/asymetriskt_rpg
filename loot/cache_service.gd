@@ -37,6 +37,7 @@ func _ready() -> void:
 	_prompt.size = Vector2(404, 45)
 	_prompt.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	_prompt.position = get_viewport().get_visible_rect().size * Vector2(0.5, 1.0) - Vector2(202, 174)
+	get_node("/root/Preferences").fit_window(_prompt, get_viewport().get_visible_rect().size * Vector2(0.5, 1.0))
 	_prompt.hide()
 	add_child(window)
 	window.attempt.connect(_act.bind(Action.PIN))

@@ -63,7 +63,7 @@ func run() -> void:
 				"Keyboard navigation skipped the North Road button")
 		await click(current_scene.get_node("Actions/Settings"))
 		var ui: Control = current_scene.get_node("Settings")
-		check(ui.form.scale.is_equal_approx(Vector2.ONE * (value / 125.0)), "Wrong form size")
+		check(ui.form.scale == Vector2.ONE, "Wrong form size")
 		await capture("settings")
 		await click(ui.tabs[1])
 		check(ui.compare.is_visible_in_tree() and root.get_visible_rect().encloses(ui.compare.get_global_rect()),
@@ -73,8 +73,8 @@ func run() -> void:
 		await click(ui.form.get_node("Apply"))
 		prefs.load_settings()
 		check(prefs.values.ui_scale == (50 if value == 125 else value + 25), "Scale did not apply")
-		check(road.get_global_transform().get_scale().is_equal_approx(Vector2.ONE * prefs.window_factor()),
-				"Menu scale did not update")
+		check(road.get_global_transform().get_scale() == Vector2.ONE,
+				"In-game scaling shrank the main menu")
 	change_scene_to_file("res://levels/test_level.tscn")
 	await scene_changed
 	await physics_frame
@@ -83,6 +83,12 @@ func run() -> void:
 		var draft: Dictionary = prefs.values.duplicate()
 		draft.ui_scale = value
 		check(prefs.save_settings(draft) == OK, "Could not apply window size")
+		var hud: Control = current_scene.player.hud
+		check(hud.scale.is_equal_approx(Vector2.ONE * value / 125.0)
+				and hud.get_global_rect().is_equal_approx(root.get_visible_rect()), "HUD lost its edge anchors")
+		check(is_equal_approx(hud.hotbar.get_global_rect().get_center().x, 640.0), "Hotbar shifted sideways")
+		check(hud.is_visible_in_tree(), "HUD did not return after closing inventory")
+		await capture("hud")
 		panel.open()
 		await process_frame
 		check(panel.screen.get_global_rect().get_center().distance_to(Vector2(640, 360)) < 0.1,
@@ -96,6 +102,10 @@ func run() -> void:
 		check(panel.screen.skills.visible, "Skills tab not clickable")
 		await click(panel.screen.navigation.tabs.back())
 		check(not panel.screen.visible and not panel.get_node("Shade").visible, "Could not dismiss page")
+		# The inventory consumes the closing click before restoring controls.
+		await physics_frame
+		await physics_frame
+		await process_frame
 	if not failed:
 		print("PASS: four window sizes, restart, menu focus, inventory, tabs and pointer alignment")
 	quit(1 if failed else 0)

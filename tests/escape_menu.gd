@@ -53,6 +53,10 @@ func click(position: Vector2) -> void:
 
 
 func run() -> void:
+	var prefs := root.get_node("Preferences")
+	var temporary := DirAccess.create_temp("pause_settings")
+	prefs.path = temporary.get_current_dir().path_join("settings.cfg")
+	prefs.load_settings()
 	change_scene_to_file("res://levels/block_practice.tscn")
 	await scene_changed
 	var level := current_scene
@@ -89,6 +93,29 @@ func run() -> void:
 	await create_timer(0.25).timeout
 	check(current_scene == level and raider.position == frozen, "Practice should stay frozen")
 	check(menu.get_node("%Resume").has_focus(), "Resume should have focus")
+	var settings: Button = menu.get_node("%Settings")
+	await click(settings.get_global_rect().get_center())
+	check(menu.settings and paused and not player._controls_enabled, "Settings lost pause")
+	var ui: Control = menu.settings
+	ui.form.get_node("ui_scale").stepped.emit(-1)
+	await key(KEY_ESCAPE)
+	check(menu.visible and not menu.settings and settings.has_focus() and prefs.values.ui_scale == 125, "Esc saved draft")
+	settings.pressed.emit()
+	ui = menu.settings
+	ui.form.get_node("resolution").stepped.emit(-1)
+	ui.form.get_node("Apply").pressed.emit()
+	check(ui.deadline and paused, "Missing display countdown during pause")
+	ui.deadline = Time.get_ticks_msec() - 1
+	await process_frame
+	await process_frame
+	check(not ui.deadline and ui.form.visible, "Confirmation froze while paused")
+	ui.form.get_node("ui_scale").stepped.emit(-1)
+	ui.form.get_node("compact_hud").stepped.emit(1)
+	ui.form.get_node("Apply").pressed.emit()
+	await process_frame
+	check(not menu.settings and settings.has_focus() and paused and player.hud.compact
+			and player.hud.scale.is_equal_approx(Vector2.ONE * 0.8), "Settings did not apply to the live HUD")
+	check(raider.position == frozen, "Settings unpaused the game")
 	menu.get_node("%Controls").pressed.emit()
 	check(menu.get_node("Overlay/Help").visible and paused, "Controls should keep solo paused")
 	await key(KEY_ESCAPE)

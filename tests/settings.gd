@@ -173,7 +173,7 @@ func edit() -> void:
 
 func verify_restart() -> void:
 	var ui := open_settings()
-	check(ui.draft.ui_scale == 100 and ui.form.scale.is_equal_approx(Vector2.ONE * 0.8),
+	check(ui.draft.ui_scale == 100 and ui.form.scale == Vector2.ONE,
 			"Window size did not persist")
 	check(ui.draft.display == "Fullscreen" and ui.draft.resolution == Vector2i(1600, 900),
 			"Display settings did not persist")

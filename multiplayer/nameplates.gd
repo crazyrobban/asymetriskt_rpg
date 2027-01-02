@@ -39,7 +39,8 @@ func _process(_delta: float) -> void:
 	var camera := get_viewport().get_camera_3d()
 	if not camera:
 		return
-	var bounds := get_viewport_rect().grow(-8)
+	var local := get_global_transform().affine_inverse()
+	var bounds := (local * get_viewport_rect()).grow(-8)
 	var tags: Dictionary[int, Rect2] = {}
 	var reserved: Array[Rect2] = [
 		Rect2(12, 12, 308, 71 + 57 * _companions.size()),
@@ -51,7 +52,7 @@ func _process(_delta: float) -> void:
 		if not id in _members or not camera.is_position_in_frustum(point) \
 				or camera.global_position.distance_squared_to(point) > 25.0 * 25.0:
 			continue
-		var anchor := camera.unproject_position(point)
+		var anchor := local * camera.unproject_position(point)
 		var rect := place(anchor, _widths[id], reserved, bounds)
 		if rect.has_area():
 			tags[id] = rect

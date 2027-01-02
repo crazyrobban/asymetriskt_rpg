@@ -41,6 +41,7 @@ var _fade := 0.0
 func _ready() -> void:
 	name = "AleMenu"
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	get_node("/root/Preferences").fit_window(self, Vector2(640, 720))
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for button in [one, rounds, collect, back]:
 		add_child(button)
@@ -140,7 +141,7 @@ func open() -> void:
 
 
 func close() -> void:
-	scale = Vector2.ONE
+	get_node("/root/Preferences").fit_window(self, Vector2(640, 720))
 	_open = false
 	for button in [one, rounds, collect, back]:
 		button.hide()
@@ -256,7 +257,7 @@ func _prompt() -> void:
 	if _marker.is_finite():
 		var camera := get_viewport().get_camera_3d()
 		if camera and not camera.is_position_behind(_marker):
-			var pos := camera.unproject_position(_marker)
+			var pos := get_global_transform().affine_inverse() * camera.unproject_position(_marker)
 			Style.diamond(self, pos, 8.0, DARK)
 			Style.diamond(self, pos, 6.0, HONEY)
 			Style.diamond(self, pos, 3.0, DARK)
