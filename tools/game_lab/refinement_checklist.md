@@ -74,6 +74,14 @@ Finish one editor at a time. Use the [usability check](#usability-check-for-ever
 - [ ] Accessories
 - [ ] Skills
 
+### Resources — future editor discussion
+
+The editor order is still open for Resources. Use the existing stat and modifier systems for resource definitions. Characters, items and other entities can have resources.
+
+- [ ] Compare Erik’s stamina with Frostbite’s frost charges. Identify which values come from the shared definition and which belong to each character or item. Check that stamina regeneration has one source of truth across Stats, Resource pools and Playtest.
+- [ ] Discuss whether Frostbite’s durability and effectiveness should use the shared resource system. Keep the [agreed item behaviour](#item-durability) as the comparison criteria.
+- [ ] Decide whether a resource can temporarily exceed its maximum. Compare giving Erik stamina above his current limit with temporarily raising that limit.
+
 ## Proposed implementation priorities
 
 See the [project dependency review](../../GAME_SYSTEM_DEPENDENCIES.md#recommended-sequence) for the suggested order across systems, separate co-op task dependencies and checks for reuse. The numbered steps and audit below remain the agreed sequence.
