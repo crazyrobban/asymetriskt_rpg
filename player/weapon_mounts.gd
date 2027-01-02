@@ -202,8 +202,10 @@ static func travel(human, swing: float, crouch: float) -> void:
 		var step := swing * (0.55 if human.spacing > 0.0 else 1.0)
 		human.main_target.origin += Vector3(0.018, 0.032, -0.066) * step
 		human.main_target.basis = human.main_target.basis.rotated(Vector3.UP, 0.085 * step)
-		if human.weapon_id == Gear.ITEMS.Staff and human.spacing > 0.0:
-			human.grip_slide += 0.29 * crouch * (1.0 - smoothstep(-0.15, 0.43, human.grip_slide))
+		if human.weapon_id == Gear.ITEMS.Staff:
+			# Keep lifting the low end after the second hand releases it.
+			var lift := 1.0 - smoothstep(0.10, 0.46, human.stow)
+			human.grip_slide += 0.29 * crouch * lift * (1.0 - smoothstep(-0.15, 0.43, human.grip_slide))
 		if human.spacing > 0.0 or human.weapon_id == Gear.ITEMS.Greatsword:
 			# The rib cage leans over the knees even while blocking. Keep
 			# the whole shaft in front of it throughout the transition.
