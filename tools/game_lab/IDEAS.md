@@ -4,7 +4,7 @@ Keep future Game Lab ideas here in English. For a proposal that spans the editor
 
 - [Designer profiles](#designer-profiles) · [Publication history](#publication-history) · [Replacement suggestions](#automatic-replacement-suggestions) · [Custom resource categories](#custom-resource-categories)
 - [Itemization](#itemization) · [Weapon materials](#materials-by-weapon-part) · [Material cost and item value](#material-cost-and-item-value) · [Craftsmanship](#craftsmanship) · [Rarity blueprints](#rarity-blueprints)
-- [Shared reward system](#shared-reward-system)
+- [Shared reward system](#shared-reward-system) · [Optional proficiency for weapon types](#optional-proficiency-for-weapon-types)
 - [Workspace](#workspace) · [Multiple pinned panels](#multiple-pinned-panels) · [Advanced undo history](#advanced-undo-history) · [Crash recovery](#automatic-crash-recovery) · [Restore a workspace](#restore-a-previous-workspace) · [Library search and favourites](#library-search-and-favourites) · [Model inspection](#interactive-model-inspection) · [Icon generation](#generate-an-icon-from-a-model) · [Nested editors](#nested-editors) · [Shared definitions](#shared-definitions) · [Hierarchical tags](#hierarchical-tags) · [Stat details](#expandable-stat-details) · [Behaviour overrides](#non-numerical-properties-and-behaviour-overrides) · [Multiple stacking groups](#simultaneous-membership-in-multiple-stacking-groups) · [Stack ownership](#stack-ownership-and-source-limits) · [Value change triggers](#value-change-triggers) · [Runesmith playtest](#runesmith-playtest) · [Inheritance](#inheritance) · [Animation library](#animation-library)
 - [Playtest](#playtest) · [NPCs](#npc-behaviour) · [Equipment and progression](#equipment-and-progression) · [Combat](#combat) · [Incoming effects from allies](#incoming-effects-from-allies)
 - [Movement](#movement) · [Turning](#control-profiles-and-turning) · [Terrain](#terrain) · [Jumping](#sprinting-and-jumping) · [Swimming and climbing](#swimming-and-climbing)
@@ -204,6 +204,12 @@ Keep linked definitions in separate Godot `.tres` resources that open from the e
 | Crushing Strike | 130% | 35 | 0 | Armour damage and a chance of knockdown |
 
 Parry could use different clips for an axe, sword, dagger or shield. A warhammer might share Light Attack, Heavy Attack, Shaft Bash and Parry while adding a smashing overhead blow. Try the same components on a locked door with an animation, a consumed lockpick and an unlock effect.
+
+### Optional proficiency for weapon types
+
+Consider letting designers remove the proficiency assignment from a weapon type, for example an improvised weapon. Today the design calls for every weapon type to have a proficiency, even when it grants no rewards.
+
+Explore whether using a weapon with no assigned proficiency should stop both experience gain and proficiency rewards. Preserve earned scores and any other weapon types that use the same proficiency. Show designers how removing the assignment differs from clearing only the reward profile.
 
 ### Shared reward system
 
