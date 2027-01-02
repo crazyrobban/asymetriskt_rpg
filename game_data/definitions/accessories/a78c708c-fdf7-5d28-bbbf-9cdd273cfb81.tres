@@ -1,0 +1,15 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"effects": ["e4597cb5-6299-5412-9df2-80081a5e409d"]
+},
+&"internal_name": "ring",
+"kind": "Accessories",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Ring of Endurance",
+&"uuid": "a78c708c-fdf7-5d28-bbbf-9cdd273cfb81"
+}

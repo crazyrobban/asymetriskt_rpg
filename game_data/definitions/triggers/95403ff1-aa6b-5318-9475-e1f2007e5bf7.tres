@@ -1,0 +1,15 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"event": "On miss"
+},
+&"internal_name": "miss",
+"kind": "Triggers",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "On miss",
+&"uuid": "95403ff1-aa6b-5318-9475-e1f2007e5bf7"
+}

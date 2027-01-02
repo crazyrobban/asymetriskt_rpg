@@ -1,0 +1,18 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"base": 100,
+"category": "Offence",
+"maximum": 10000,
+"unit": "%"
+},
+&"internal_name": "attack_speed",
+"kind": "Stats",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Attack Speed",
+&"uuid": "1920873b-27e4-571c-9f3a-f593e3124963"
+}

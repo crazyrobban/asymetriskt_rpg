@@ -1,0 +1,39 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {},
+&"internal_name": "axe_set",
+"kind": "Movesets",
+"moves": {
+"bash": {
+"skill": "32b4628d-1939-5e82-bbdd-b5f3c5962ab6"
+},
+"dodge": {
+"skill": "b8da87db-34f9-5d63-a0c9-7f906b5ed962"
+},
+"heavy": {
+"skill": "82151fdf-9c84-53be-9311-e6c4eab98bca"
+},
+"kick": {
+"skill": "a4ca6370-c9ec-5d85-ac9f-0e90a61f0d61"
+},
+"light": {
+"skill": "abcbde1f-7310-574a-9409-33fa1b629611"
+},
+"overhead": {
+"skill": "ea82cb23-fdbd-5b14-8e23-112df350c26d"
+},
+"parry": {
+"skill": "ea2b8b38-d08d-5745-9f6e-bd7f634435a9"
+},
+"underhand": {
+"skill": "be838aeb-943b-5d1a-aa11-9d8456c76bef"
+}
+},
+"note": "",
+"parent": "",
+&"slot_order": ["light", "heavy", "underhand", "overhead", "bash", "kick", "parry", "dodge"],
+"title": "Great axe",
+&"uuid": "eeee6b5c-d83f-582b-bb77-a7d5b5e6adc7"
+}

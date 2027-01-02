@@ -1,0 +1,13 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {},
+&"internal_name": "wounded",
+"kind": "Conditions",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Health below 30%",
+&"uuid": "26a673ae-62d7-57fb-b387-4a93ba5b139e"
+}

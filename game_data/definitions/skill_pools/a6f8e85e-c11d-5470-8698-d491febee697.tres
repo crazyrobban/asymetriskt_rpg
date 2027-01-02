@@ -1,0 +1,15 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"skills": ["88252553-6838-5936-ab26-902ced502210", "9e9f172a-aa5e-5a65-9efc-f916040ec782", "12b22d61-d170-51e2-8919-8fc77a19995e", "32e22479-3d51-5bac-b80f-839bb8b4e9e5"]
+},
+&"internal_name": "mastery",
+"kind": "Skill pools",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Great axe mastery",
+&"uuid": "a6f8e85e-c11d-5470-8698-d491febee697"
+}

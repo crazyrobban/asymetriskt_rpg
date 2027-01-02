@@ -1,0 +1,20 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"amount": -100,
+"duration": 4,
+"operation": "Add",
+"stat": "b997ef16-806f-583b-b7ad-d3042526cae2",
+"target": "Enemy",
+"trigger": "f7ccc0de-4e71-5577-b94c-74b072ee4d5e"
+},
+&"internal_name": "fx_freeze",
+"kind": "Effects",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Freeze",
+&"uuid": "04829bbf-f1a3-5fe3-9b23-2e791423409f"
+}

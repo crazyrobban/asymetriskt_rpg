@@ -1,0 +1,18 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"amount": 3,
+"chance": 20,
+"duration": 6,
+"interval": 1
+},
+&"internal_name": "dot_bleed",
+"kind": "Effects",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Bleed",
+&"uuid": "04cddb98-1f24-5269-9cf4-c0b240377963"
+}
