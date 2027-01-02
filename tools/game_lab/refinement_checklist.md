@@ -36,6 +36,12 @@ Use these seven checks for each editor. Record the tested owner, example, suppor
 
 Record **Editor complete** for verified authoring and supported calculations. Record **Gameplay integration complete** only after testing the responsible gameplay consumers with live inputs.
 
+### Shared design notes
+
+- [ ] Offer optional **Design notes** consistently across Game Lab editors, including on local conditions and groups. Follow the [shared wording guidance](README.md#names-summaries-and-design-notes). Reuse the existing definition note field where applicable and preserve existing notes.
+- [ ] Keep notes with their owner. Verify that editing a local note leaves shared definitions unchanged. Keep unfinished notes across compact and expanded views. Test Cancel, Confirm, Save and reopen. A blank note never blocks creation.
+- [ ] Change a rule and check that its generated summary updates while the custom name and note stay intact. Verify that changing a note alone has no effect on evaluation or player-facing text. Keep design notes separate from outstanding work flags.
+
 ## Editor completion order
 
 Finish one editor at a time. Use the [usability check](#usability-check-for-every-editor) for each editor. The numbered system roadmap below tracks dependencies separately.
@@ -1450,6 +1456,22 @@ These are agreed design choices. Keep the checks open until verified in the edit
 - [ ] Navigate into a nested group and back to its parent without opening stacked windows or confirming changes. Keep the current group, owning entity and editing scope visible. Separate local edits from shared definition editing.
 - [ ] Try the [Frostbite example](README.md#one-editing-session-across-views) with both Confirm and Cancel. Return to the original location in either case. After confirmation, collapse the entry into a readable summary and mark pending changes on the owner.
 - [ ] Verify keyboard access, accessible controls and focus restoration. Protect unfinished changes when leaving the session. Switching views alone must never discard work or prompt to save.
+
+### 12. Disable, remove and restore requirements
+
+- [ ] Disable individual requirements and whole groups. Preserve contents, order, group membership and earlier disabled states through restoration, saving, reopening and duplication. Exclude disabled entries from evaluation.
+- [ ] Show disabled entries collapsed within their original group. Count them there and across the editor. Navigate from the total to the affected entries. Distinguish local and inherited requirements and restore inherited entries from their current source.
+- [ ] Explain stricter or more permissive results. Warn about impossible counts without changing thresholds. Refresh previews and validation immediately. Offer Undo for reversible changes, including local removal, without losing unrelated edits.
+- [ ] When disabling or removing the last active requirement leaves an owner unrestricted, show an immediate warning with **Undo**. Avoid a confirmation dialog. For Shatter, explain that it can now run whenever its trigger fires. Let the designer disable the behaviour where supported.
+- [ ] Distinguish deliberately unrestricted behaviour from unfinished empty groups. Keep incomplete groups unavailable. The owner decides what no requirements means. Test that removing requirements never fires an effect or bypasses unrelated costs, cooldowns or restrictions.
+
+### 13. Name and explain conditions
+
+- [ ] Generate a readable summary for every requirement. Leave local names optional. Suggest group names based on their contents, avoid embedding changing amounts in suggested names and refresh suggestions when contents change. Preserve custom names and offer **Restore suggested name**.
+- [ ] Show effective numerical values, units, inclusive or exclusive boundaries and relevant timing or value choices. Adapt wording to the owner, use participant names in examples and make relationships explicit.
+- [ ] Structure complex summaries by group. Preserve nesting and make each **all** or **any** relationship explicit. Keep inactive and disabled checks distinct. Offer expandable details in place.
+- [ ] Use shared descriptions generated from actual rules and explain unmet requirements from evaluation results. Keep wording consistent across editors and ready for localisation. Provide [optional design notes](#shared-design-notes) separately.
+- [ ] Change Frozen Execution's stamina requirement from 25% to 40%. Check that draft summaries, inspection and draft previews agree, the published version stays unchanged and player-facing text never includes design notes.
 
 ## Tags and property checks in conditions
 

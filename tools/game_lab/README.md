@@ -28,6 +28,16 @@ Where an editor offers both compact and expanded views, give the designer contro
 
 For example, in the [planned Condition editor](refinement_checklist.md#11-edit-in-compact-and-expanded-views), start with Frostbite requiring 15 Strength. Change it to 20 inline, expand the editor, change it to 25 and return. The field should show 25 and the comparison should still start at 15. **Cancel** restores 15. **Confirm** keeps 25 in Frostbite's draft. **Save weapon** writes that draft to the library.
 
+### Names, summaries and design notes
+
+Use three distinct kinds of text throughout Game Lab. A **name** helps a designer find an entry. A **summary** explains what its current rules do. An optional **design note** explains why someone chose those rules.
+
+For example, a group named **Winter's Vulnerability** could require the target to be Chilled or Frozen. Its note might say “Give allies a way to prepare an enemy for Erik's attack.” If the designer removes Chilled, the summary should now say **The target must be Frozen**. Keep the custom name and note unchanged.
+
+The shared description system should use effective rules and evaluation results. Each view chooses how much to show. Keep summaries consistent across editing, inspection and Playtest while respecting which draft or published version each view uses. Keep generated text ready for localisation.
+
+Some editors already support notes on definitions. The [shared design notes feature](refinement_checklist.md#shared-design-notes) extends that pattern to other editors and local rules. Notes are optional team context. They never affect gameplay or appear in player-facing summaries, tooltips or failure messages.
+
 ## Editor completion
 
 Use the [seven checks](refinement_checklist.md#standard-editor-completion-process) for every editor. Start with a named example and follow it from a new draft through inspection, cancellation, saving and reopening. Test publication in an isolated library. Check the rendered screen and the shutdown log. An editor can be ready for authoring while some gameplay systems still need live tests.
