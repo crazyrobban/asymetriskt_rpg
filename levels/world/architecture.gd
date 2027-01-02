@@ -196,6 +196,7 @@ static func roof(parent: Node3D, eaves: Vector3, half_width: float, rise: float,
 		center -= tilt.y * (0.5 * thickness)
 		var panel := solid(parent, eaves + center, Vector3(slope + thickness, thickness, length), "Roof")
 		panel.basis = tilt
+		panel.add_to_group(&"survey_roofs")
 		panel.set_meta(&"footstep_surface", &"wood")
 
 

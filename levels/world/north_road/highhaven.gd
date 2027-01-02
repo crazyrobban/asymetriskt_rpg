@@ -363,7 +363,7 @@ func outskirts(root: Node3D, village: Village, site: Dictionary, p: Vector3, rng
 	_root = root
 	_rng = rng
 	var side: int = site.side
-	var yard := p + Vector3.RIGHT * side * _rng.randf_range(12.1, 13.7)
+	var yard := p + Vector3.RIGHT * side * Route.yard_offset(_rng)
 	var tall: bool = site.kind == "guardhouse"
 	for direction: int in [-1, 1]:
 		var lot := yard + Vector3.RIGHT * side * _rng.randf_range(0.7, 3.34)

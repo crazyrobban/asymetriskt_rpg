@@ -47,7 +47,7 @@ func build(root: Node3D, plan: Route, zone: int, tavern: Inn, budget := Budget.n
 			buildings.fence_at(field)
 		match site.kind:
 			"shelter":
-				_shelter(p + Vector3.RIGHT * site.side * 10, site.side)
+				_shelter(plan.destination(site), site.side)
 			"cairn":
 				for side in [-1, 1]:
 					_cairn(p + Vector3.RIGHT * side * 5)
@@ -59,9 +59,9 @@ func build(root: Node3D, plan: Route, zone: int, tavern: Inn, budget := Budget.n
 				_root.add_child(Barn.new(cache), true)
 				_hay(cache.origin + Vector3(3.54, 0, 8.82))
 			"wagon":
-				_cart(p + Vector3.RIGHT * site.side * 6)
+				_cart(plan.destination(site))
 			"camp":
-				_camp(p + Vector3.RIGHT * site.side * 10)
+				_camp(plan.destination(site))
 			"river":
 				buildings.bridge_at(site.point)
 			"market":

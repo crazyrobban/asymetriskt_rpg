@@ -73,11 +73,12 @@ func _ready() -> void:
 	directions.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	directions.position.y = 116
 	$HUD.add_child(route_map)
-	route_map.set_anchors_preset(Control.PRESET_CENTER_LEFT)
+	route_map.set_anchors_preset(Control.PRESET_CENTER)
 	var half_height := route_map.size.y * 0.5
 	route_map.offset_top = -half_height
 	route_map.offset_bottom = half_height
-	route_map.pivot_offset = Vector2(0, half_height)
+	route_map.pivot_offset = Vector2(RouteMap.WIDTH * 0.5, half_height)
+	get_node("/root/Preferences").applied.connect(_fit_hud)
 	get_viewport().size_changed.connect(_fit_hud)
 	_fit_hud()
 	await super()
@@ -149,9 +150,9 @@ func _fit_hud() -> void:
 	if viewport.y <= 0 or viewport.x <= 0:
 		return
 	var ratio := minf(1, minf(viewport.y / 720.0, viewport.x / 1280.0))
-	route_map.offset_left = 22 * ratio
+	route_map.offset_left = -RouteMap.WIDTH * 0.5
 	route_map.offset_right = route_map.offset_left + RouteMap.CENTER * 2
-	route_map.scale = Vector2.ONE * ratio * 0.91
+	route_map.scale = Vector2.ONE * ratio * get_node("/root/Preferences").window_factor()
 	directions.scale = Vector2.ONE * minf(1, viewport.x / 880.0)
 
 
@@ -170,9 +171,11 @@ func _build(value: int) -> void:
 		inns[town] = Inn.new(plan, town)
 		add_child(inns[town])
 	tavern = inns.highhaven
+	route_map.trace(plan, inns)
 	_start_position()
 	stream = Stream.new()
 	stream.name = "Streaming"
+	stream.unloaded.connect(route_map.survey.retire)
 	add_child(stream)
 	inventory.drop_visible = stream.contains
 	await stream.open(spawn.origin, _preview, journey)
@@ -212,6 +215,8 @@ func build_section(strip: Landscape, budget: Budget) -> Node3D:
 			inns[String(zone.name)].furnish(zone)
 	await budget.pause()
 	await strip.build(zone, $RiverReflection, _plants, _grass, budget)
+	await budget.pause()
+	route_map.survey.install(strip, zone)
 	if index == Route.zone_at(plan.cave.entrance.z):
 		await budget.pause()
 		plan.cave.build(zone)
@@ -338,6 +343,7 @@ func _process(delta: float) -> void:
 		sail.rotate_z(delta * 0.31)
 	if tavern.service.ordering or barns.active:
 		$HUD.hide()
+	route_map.survey.visit(player.position)
 	route_map.visible = $HUD.visible and Input.is_key_pressed(KEY_M)
 	player.show_game_hud($HUD.visible and not route_map.visible)
 	$HUD/Travel.visible = not route_map.visible and indoors < 0.86

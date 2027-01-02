@@ -111,7 +111,7 @@ static func _camp(q: Quarter) -> void:
 	B.lot(q, B.TENEMENT, -12.41, 6.99, 90)
 	B.cart(q, -5.43, 5.1, -8)
 	for i in range(-1, 2):
-		B.lot(q, B.TENT, 10.71+i*0.51, i*7.63, -87+i*7)
+		B.lot(q, B.TENT, Quarter.Route.VISITS.refuge+i*0.51, i*7.63, -87+i*7)
 		B.lot(q, B.TENT, 17.42+i*0.48, i*7.64, -90)
 	B.lot(q, B.TENT, -11.02, -4.17, 116)
 	B.lot(q, B.OAK, -6.34, -9.3, 0)
@@ -133,7 +133,7 @@ static func _brickyard(q: Quarter) -> void:
 	B.lot(q, B.RUIN, 10.49, -12.76, -89)
 	B.cart(q, -6.2, 6.77, 12)
 	for i in range(2):
-		B.lot(q, B.KILN, 8.87, -3.48+7*i, -91)
+		B.lot(q, B.KILN, Quarter.Route.VISITS.kilns, -3.48+7*i, -91)
 		B.cargo(q, B.LOGS, 14.19, -4.09+i*7.9, -74)
 	B.lot(q, B.OAK, -7.18, -9.02, 0)
 	B.cargo(q, B.HEAP, 7.12, 9.25, 62)
@@ -143,7 +143,7 @@ static func _brickyard(q: Quarter) -> void:
 
 
 static func _cloister(q: Quarter) -> void:
-	Fort.abbey(q, 13.79, 0, -90)
+	Fort.abbey(q, Quarter.Route.VISITS.abbey, 0, -90)
 	B.lot(q, B.RUIN, -11.18, -4.45, 91)
 	B.lot(q, B.OAK, -6.55, 5.13, 0)
 	B.lot(q, B.OAK, 6.23, -8.85, 0)

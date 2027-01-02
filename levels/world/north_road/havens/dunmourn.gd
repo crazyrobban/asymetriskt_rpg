@@ -115,7 +115,7 @@ static func _barricades(q: Quarter) -> void:
 static func _field_hospital(q: Quarter) -> void:
 	for s: int in [-1, 1]:
 		for j in range(-1, 2):
-			B.lot(q, B.TENT, s*11.87, 7.72*j, -90*s + q.rng.randf_range(-6, 6))
+			B.lot(q, B.TENT, s*Quarter.Route.VISITS.infirmary, 7.72*j, -90*s + q.rng.randf_range(-6, 6))
 		B.lot(q, B.OAK, s*6.66, 11.56, 0)
 		B.cargo(q, B.SUPPLIES, 5.63*s, -5.13, s*95)
 	var dead := Aftermath.new(q)
