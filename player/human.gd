@@ -30,6 +30,8 @@ var tailoring := 0
 var _look: Dictionary
 var _muscle_tone := 0.0
 var cloak: Cloak
+var wetness := 0.0
+var _film := 0.0
 var cinders: Cinders
 var sword: Node3D = Sword.instantiate()
 var mace: Node3D = preload("res://assets/weapons/mace.glb").instantiate()
@@ -313,11 +315,26 @@ func wear(mask: int, cloth := 0) -> void:
 	var family := Wardrobe.LAYERS[chest].family if chest else 0
 	if cloak:
 		cloak.tailor(family, equipment, tailoring)
+	_wet_gear()
 	rack.fit(_look, family, equipment, cloak)
 	if weapon.visible:
 		carrier.fit(_look, cloak, chest, off_id)
 		fit_weapon()
 	pose_details(1.0, 0.0)
+
+
+func rainfall(strength: float, delta: float) -> void:
+	wetness = move_toward(wetness, strength, delta * (0.25 if strength > wetness else 0.085))
+	var amount := snappedf(wetness, 0.02)
+	if _film != amount:
+		_film = amount
+		_wet_gear()
+
+
+func _wet_gear() -> void:
+	_wardrobe.wet(_film)
+	if cloak:
+		cloak.set_instance_shader_parameter(&"rain_wetness", _film)
 
 
 ## Resolve the visible mesh for hit effects. The shirt and glove nodes can

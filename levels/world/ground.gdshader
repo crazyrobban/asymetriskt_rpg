@@ -8,7 +8,9 @@ uniform sampler2D crag_map : filter_linear_mipmap, repeat_enable;
 uniform sampler2D shade_map : hint_default_white, filter_linear_mipmap, repeat_disable;
 uniform vec4 bounds;
 uniform float route_length = 0.0;
+#include "weather/ripples.gdshaderinc"
 uniform float rain = 0.0;
+uniform float wetness = 0.0;
 uniform sampler2D grain : filter_linear_mipmap, repeat_enable;
 uniform vec2 northern_borders;
 varying vec3 pos;
@@ -62,19 +64,6 @@ vec3 cliffs(vec3 p, vec3 n, float drift, float patch) {
 	vec3 tint = mix(vec3(0.52, 0.59, 0.68), vec3(1.28, 1.19, 1.07),
 			smoothstep(-0.49, 0.42, drift * 0.67 + 0.8 * patch + 0.9 * strata));
 	return (face * 1.16 - 0.068) * tint;
-}
-
-// Each wet patch gets a different impact time, centre and ring speed.
-// The smooth radius fade hides cell borders at grazing angles.
-float raindrop(vec2 spot) {
-	vec2 cell = floor(spot);
-	vec3 random = fract(vec3(cell.xyx) * vec3(0.1031, 0.1030, 0.0973));
-	random += dot(random, random.yzx + 33.33);
-	random = fract((random.xxy + random.yzz) * random.zyx);
-	float dt = fract(random.y + TIME * (0.78 + 0.51 * random.x)) * 3.74;
-	float distance_to_center = length(fract(spot) - 0.5 - (random.xz - 0.5) * 0.51);
-	float line = 1.0 - smoothstep(0.0, 0.034, abs(distance_to_center - dt * 0.193));
-	return line * (1.0 - smoothstep(0.04, 1.0, dt));
 }
 
 void fragment() {
@@ -171,6 +160,24 @@ void fragment() {
 		ground *= 1.-.24*puddle;
 		height += (.011*relief+.003*grit)*(1.-puddle)*paved;
 	}
+	// Water fills shallow depressions first, then joins into pools along
+	// ruts and flagstones. The same world coordinates span streamed bands.
+	float pool = 0.;
+	float rings = 0.;
+	float film = max(wetness, rain*.6) * (1.-snow) * smoothstep(.5,.91,n.y);
+	if (film > .001) {
+		float low = noise_at(pos.xz * .19) + .29*fleck + .12*grit + .09*rut - .03*relief;
+		float level_weight = smoothstep(.967,.997,n.y) * (1. - cliff) * (1. - bank);
+		float paving_or_road = max(track,smoothstep(.15,.55,-UV2.y));
+		float edge = .48 - .36*wetness + .07*(1.-paving_or_road);
+		pool = level_weight * smoothstep(edge-.025,edge+.014,low) * smoothstep(.04,.46,wetness);
+		pool *= mix(.5,1.,paving_or_road);
+		float near_eye = 1. - smoothstep(7.,20.,length(VERTEX));
+		if (near_eye > 0. && rain > 0.) {
+			rings = rain * near_eye * (raindrop(pos.xz * 1.77) + .67*raindrop(pos.zx * 2.45 + 6.1));
+		}
+		height = mix(height, .0006 * grit, pool) + .006 * rings * max(puddle,pool);
+	}
 	NORMAL = relief_normal(VERTEX, normal, height * distance_fade);
 	// A baked, single-channel contact map anchors foundations, trees and
 	// scree without a screen-space pass. Leave adjacent strip edges clear.
@@ -179,12 +186,13 @@ void fragment() {
 	float contact = texture(shade_map, local / bounds.zw).r;
 	ground *= mix(1.0, max(0.52, contact), end_fade);
 	ground = max(ground * COLOR.a, vec3(0.02));
-	float film = rain * (1.0 - snow) * smoothstep(0.46, 0.92, n.y) * (0.84 + 0.3 * patch);
-	ground *= 1.0 - 0.23 * film;
-	if (film > 0.003 && length(VERTEX) < 14.0) {
-		float drop = raindrop(pos.xz * 1.62) * (1.0 - smoothstep(7.0, 14.0, length(VERTEX)));
-		ground += vec3(0.16, 0.20, 0.23) * film * drop;
-	}
+	ground *= 1. - (.22 + .06*patch) * film;
+	puddle = max(puddle, pool);
+	float glint = pow(1. - clamp(dot(NORMAL, VIEW),0.,1.), 3.);
+	vec3 reflection = vec3(.38,.51,.63) * (.68 + .32 * glint + .18*patch);
+	ground = mix(ground * (1.-pool*.25), reflection, pool*(.29+.57*glint));
+	ground += vec3(.24,.31,.36) * rings * (.11 + .89*puddle);
 	ALBEDO = OUTPUT_IS_SRGB ? ground : pow(ground, vec3(2.2));
-	ROUGHNESS = max(0.20, 0.966 - 0.52 * bank * wet - 0.12 * snow - 0.73 * puddle - 0.54 * film);
+	ROUGHNESS = max(.13,.966-.52*bank*wet-.12*snow-.73*puddle-.47*film);
+	SPECULAR = .33 + .23*film + .21*puddle;
 }

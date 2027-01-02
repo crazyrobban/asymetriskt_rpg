@@ -297,4 +297,8 @@ void fragment() {
 	METALLIC = alloy * (1.-.65*soil);
 	SPECULAR = textile ? .18 : (metal ? .49 : .32);
 	ROUGHNESS = clamp(rough+grain.r*.113+dye.b*.114+soil*.21+.129*(1.-contact),.26,.961);
+	float film = rain_film(mat3(INV_VIEW_MATRIX) * n,grain.r);
+	ALBEDO *= 1. - (metal ? .11 : .32) * film;
+	ROUGHNESS = mix(ROUGHNESS, .16 + .14*grain.b, .73*film);
+	SPECULAR += .26 * film;
 }

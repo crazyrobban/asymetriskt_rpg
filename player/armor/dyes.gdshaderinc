@@ -1,3 +1,11 @@
+// Each wearer dries independently, even when two outfits share a dye material.
+instance uniform float rain_wetness : instance_index(6) = 0.0;
+
+float rain_film(vec3 facing, float grain) {
+	float exposure = smoothstep(-.44, .68, facing.y);
+	return clamp(rain_wetness * (.68 + .39*exposure + .26*grain), 0., 1.);
+}
+
 uniform int family = 0;
 uniform bool custom_dye = false;
 uniform int wear_grade = 0; // 0 field-worn, 1 damaged, 2 pristine

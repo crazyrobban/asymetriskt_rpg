@@ -114,6 +114,18 @@ func dress(mask: int, complexion: Material, cloth := 0) -> void:
 			base.set_surface_override_material(i, finish)
 
 
+func wet(amount: float) -> void:
+	for part in [_cape, _mantle]:
+		if part.visible:
+			part.set_instance_shader_parameter(&"rain_wetness", amount)
+	for bit in _layers:
+		if _layers[bit].visible:
+			_layers[bit].set_instance_shader_parameter(&"rain_wetness", amount)
+	for part in _linings.values():
+		if part.visible:
+			part.set_instance_shader_parameter(&"rain_wetness", amount)
+
+
 func pose(source: MeshInstance3D, key: StringName, amount: float) -> void:
 	source.set_blend_shape_value(source.find_blend_shape_by_name(key), amount)
 	if not _drivers.has(key):

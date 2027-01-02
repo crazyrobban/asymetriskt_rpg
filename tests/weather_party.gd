@@ -68,5 +68,10 @@ func check_world() -> void:
 					!= Livery.Tailoring.COLORS[6] or Livery.Tailoring.read(host.model.human.tailoring, "Hat") % Livery.Tailoring.DYES.size() != 3:
 				fail("Cloak cut or dyes absent on a party member")
 				return
+			if i == 1 and not transition:
+				await create_timer(0.66).timeout
+				if host.model.human.wetness < 0.075 or (inside and road.player.model.human.wetness > 0.01):
+					fail("Wetness leaked between the outdoor host and a sheltered party member")
+					return
 			if not await sync_pose("front %d %s" % [i, transition], 4):
 				return
