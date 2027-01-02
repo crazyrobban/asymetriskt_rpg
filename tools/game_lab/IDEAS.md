@@ -4,6 +4,7 @@ Keep future Game Lab ideas here in English. For a proposal that spans the editor
 
 - [Designer profiles](#designer-profiles) · [Publication history](#publication-history) · [Replacement suggestions](#automatic-replacement-suggestions) · [Custom resource categories](#custom-resource-categories)
 - [Itemization](#itemization) · [Weapon materials](#materials-by-weapon-part) · [Material cost and item value](#material-cost-and-item-value) · [Craftsmanship](#craftsmanship) · [Rarity blueprints](#rarity-blueprints)
+- [Shared reward system](#shared-reward-system)
 - [Workspace](#workspace) · [Multiple pinned panels](#multiple-pinned-panels) · [Advanced undo history](#advanced-undo-history) · [Crash recovery](#automatic-crash-recovery) · [Restore a workspace](#restore-a-previous-workspace) · [Library search and favourites](#library-search-and-favourites) · [Model inspection](#interactive-model-inspection) · [Icon generation](#generate-an-icon-from-a-model) · [Nested editors](#nested-editors) · [Shared definitions](#shared-definitions) · [Hierarchical tags](#hierarchical-tags) · [Stat details](#expandable-stat-details) · [Behaviour overrides](#non-numerical-properties-and-behaviour-overrides) · [Multiple stacking groups](#simultaneous-membership-in-multiple-stacking-groups) · [Stack ownership](#stack-ownership-and-source-limits) · [Value change triggers](#value-change-triggers) · [Runesmith playtest](#runesmith-playtest) · [Inheritance](#inheritance) · [Animation library](#animation-library)
 - [Playtest](#playtest) · [NPCs](#npc-behaviour) · [Equipment and progression](#equipment-and-progression) · [Combat](#combat) · [Incoming effects from allies](#incoming-effects-from-allies)
 - [Movement](#movement) · [Turning](#control-profiles-and-turning) · [Terrain](#terrain) · [Jumping](#sprinting-and-jumping) · [Swimming and climbing](#swimming-and-climbing)
@@ -203,6 +204,12 @@ Keep linked definitions in separate Godot `.tres` resources that open from the e
 | Crushing Strike | 130% | 35 | 0 | Armour damage and a chance of knockdown |
 
 Parry could use different clips for an axe, sword, dagger or shield. A warhammer might share Light Attack, Heavy Attack, Shaft Bash and Parry while adding a smashing overhead blow. Try the same components on a locked door with an animation, a consumed lockpick and an unlock effect.
+
+### Shared reward system
+
+Revisit this when designing progression. Could proficiency levels, quests, classes, crafting, faction ranks and loot use the same tools for granting rewards? Start with the existing proficiency profiles and skill pools. Let designers decide what is guaranteed, what the recipient can choose and what is drawn at random. Keep eligibility and timing with the system granting the reward.
+
+Try a Great Axes milestone where Erik learns Hook and Pull and chooses one of two traits. Preview which rewards he keeps when switching from Frostbite to an Iron Great Axe. Compare that with a generated NPC receiving a weighted choice from the same eligible traits. Reuse [shared random selection](selection_and_targeting.md#shared-random-selection) for draws, with chances set by the reward rule independently of AI preferences.
 
 ### Separate creation of reusable conditions
 
