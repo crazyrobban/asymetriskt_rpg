@@ -1,0 +1,15 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"event": "On dodge"
+},
+&"internal_name": "dodge_event",
+"kind": "Triggers",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "On dodge",
+&"uuid": "d4fe025c-689b-5ce4-adff-8e82b8446460"
+}

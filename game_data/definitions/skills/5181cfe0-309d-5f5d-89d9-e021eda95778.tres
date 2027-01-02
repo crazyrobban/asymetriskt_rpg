@@ -1,0 +1,17 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"cost": 25,
+"damage_scale": 150,
+&"effects": ["04829bbf-f1a3-5fe3-9b23-2e791423409f"]
+},
+&"internal_name": "frost_nova",
+"kind": "Skills",
+"moves": {},
+"note": "",
+"parent": "82151fdf-9c84-53be-9311-e6c4eab98bca",
+"title": "Frost nova",
+&"uuid": "5181cfe0-309d-5f5d-89d9-e021eda95778"
+}
