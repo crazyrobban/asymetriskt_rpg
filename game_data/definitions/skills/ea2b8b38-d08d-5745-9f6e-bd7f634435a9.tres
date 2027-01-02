@@ -1,0 +1,20 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"animation": "e47e03d3-3fb7-57cd-8665-a36daf652f49",
+"cost": 0,
+"damage_scale": 0,
+&"effects": ["161c3eb4-bdd9-5144-8b63-2e25a700e58c"],
+"push_scale": 100,
+"stagger_scale": 100
+},
+&"internal_name": "parry",
+"kind": "Skills",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Parry",
+&"uuid": "ea2b8b38-d08d-5745-9f6e-bd7f634435a9"
+}

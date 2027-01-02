@@ -1,0 +1,21 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"acceleration": 155,
+"clip": "Underhand",
+"follow_through": 225,
+"preparation": 175,
+"recovery": 790,
+"strike": 150,
+"windup": 240
+},
+&"internal_name": "underhand_motion",
+"kind": "Animations",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Weighted long step",
+&"uuid": "1eea0233-fde4-57f4-8e2f-d35d1bade8ab"
+}

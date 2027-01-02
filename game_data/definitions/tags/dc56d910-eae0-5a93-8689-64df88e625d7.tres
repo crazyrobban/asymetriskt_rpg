@@ -1,0 +1,13 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {},
+&"internal_name": "tag_melee",
+"kind": "Tags",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Melee",
+&"uuid": "dc56d910-eae0-5a93-8689-64df88e625d7"
+}

@@ -1,0 +1,21 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"acceleration": 95,
+"clip": "Light",
+"follow_through": 100,
+"preparation": 75,
+"recovery": 310,
+"strike": 125,
+"windup": 245
+},
+&"internal_name": "light_motion",
+"kind": "Animations",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Explosive cut",
+&"uuid": "5c87ed17-6508-5452-a6a0-af6b7310f997"
+}

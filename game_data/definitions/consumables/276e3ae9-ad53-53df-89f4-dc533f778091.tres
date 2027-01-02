@@ -1,0 +1,15 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"effects": ["a6a8973b-fe2e-5342-93e6-87a2f00a8db9"]
+},
+&"internal_name": "potion",
+"kind": "Consumables",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Health potion",
+&"uuid": "276e3ae9-ad53-53df-89f4-dc533f778091"
+}

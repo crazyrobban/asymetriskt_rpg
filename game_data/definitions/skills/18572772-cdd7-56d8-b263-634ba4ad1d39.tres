@@ -1,0 +1,17 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"cost": 35,
+"damage_scale": 130,
+"effects": ["5bc68e9a-f737-5d42-bd3f-f2418d2f934b"]
+},
+&"internal_name": "crushing_strike",
+"kind": "Skills",
+"moves": {},
+"note": "",
+"parent": "82151fdf-9c84-53be-9311-e6c4eab98bca",
+"title": "Crushing strike",
+&"uuid": "18572772-cdd7-56d8-b263-634ba4ad1d39"
+}
