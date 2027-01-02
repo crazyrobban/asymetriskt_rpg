@@ -104,9 +104,11 @@ Choose a **Mage**, open **I** and equip the [Firebolt Staff](docs/screenshots/wi
 
 Mana returns at **5 per second** after two seconds without casting. There is no charge for a blocked input or cancelled windup. Sweep still uses its assigned skill key. Other classes can strike with the shaft. The blue staff keeps its melee moves and sword pairing.
 
-[Watch a shot clear a fence and ignite wheat](docs/screenshots/wildfire/firebolt-field.mp4). Fire spreads through neighbouring wheat, stops at gaps and leaves stubble. Bushes burn for 24 seconds and trees for 42. A burned plant stays charred for that journey, including after travelling away, returning or changing hosts. Starting a new world clears fires.
+[Watch a shot clear a fence and ignite wheat](docs/screenshots/wildfire/firebolt-field.mp4). Fire spreads between neighbouring stalks of wheat, barley and flax, stops at gaps and leaves stubble. Rain puts the flames out and prevents fresh ignitions. When the shower passes, unburned rows and lightly scorched wood can catch again.
 
-Contact costs **4 health per second**. Staying in burning wheat for 1.8 seconds triggers [Enflamed](status.md#enflamed). Steer away from other plants and wade into the river to put out the flames.
+Bushes burn for 24 seconds and trees for 42 in dry weather. [Charred trees](docs/screenshots/road-encounters/smouldering-oak.mp4) hold still in the wind and smoke for another two minutes, then the last wisps fade over 15 seconds. Burned plants stay charred for that journey, including after travel and host migration.
+
+Contact costs **4 health per second**. Staying in burning crops for 1.8 seconds triggers [Enflamed](status.md#enflamed). Steer away from other plants and wade into the river or stand in rain to put out the flames.
 
 ### Leveling and XP
 
@@ -808,7 +810,8 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --headless --path . --fixed-fps 60 --script tests/firebolt.gd` | Check the staff, targeting, collision, cooldown, mana, sheathing and interruptions. |
 | `godot --headless --path . --script tests/firebolt_party.gd -- 4` | Check both Mages, personal mana and a single shared hit per bolt. |
 | `godot --path . --fixed-fps 60 --audio-driver Dummy --script tests/wildfire.gd` | Check crop colour, spread, burns, water, regrowth, defeat and travel. Run headless for simulation only. |
-| `godot --headless --path . --script tests/wildfire_party.gd -- 4` | Ignite a crop while the host is away. Repeat with `-- 2` for a host cast. |
+| `godot --path . --fixed-fps 60 --audio-driver Dummy --script tests/fire_weather.gd` | Ignite five successive plots, interrupt a sixth with rain, return to a smoking trunk and compare oak silhouettes in the wind. |
+| `godot --headless --path . --script tests/wildfire_party.gd -- 4` | Cast while the host is away, then compare the last scorched row after rain. Repeat with `-- 2` for a host cast. |
 | `godot --headless --path . --script tests/host_migration.gd -- 3 wildfire` | Lose the host while a field is burning and check the new host keeps the fire. |
 | `godot --headless --path . --fixed-fps 60 --script tests/mana.gd` | Check recovery timing, repeated casts, interrupted channels and the HUD. |
 | `godot --headless --path . --fixed-fps 60 --script tests/river_weather.gd` | Check wading, drying, river audio, rain, underwater effects and equipment changes. |

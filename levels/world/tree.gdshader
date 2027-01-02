@@ -17,7 +17,10 @@ void vertex() {
 	float scale = length(MODEL_MATRIX[1].xyz);
 	local = (VERTEX - base) / scale;
 	float height = max(0.0, VERTEX.y - base.y);
-	float flex = smoothstep(1.8, 9.0, height / scale);
+	// Burnt wood has lost its canopy. Fade all displacement, including
+	// trunk sway and the smaller twitch of bare branches, as it chars.
+	float supple = 1.0 - smoothstep(0.35, 0.89, burn.x);
+	float flex = smoothstep(1.8, 9.0, height / scale) * supple;
 	float phase = dot(base.xz, vec2(2.31, 4.77));
 	vec2 wind = wind_at(base.xz, phase, TIME);
 	if (COLOR.a > 0.08 && COLOR.a < 0.45) {
@@ -38,7 +41,7 @@ void vertex() {
 	vec2 branch = VERTEX.xz - base.xz;
 	float flutter = sin(phase + dot(branch, vec2(1.2, 1.7)) + TIME * 2.7);
 	if (bracken || shrub) {
-		VERTEX += part_foliage(base, mix(base,VERTEX,.81), .92, height, shrub ? .74 : .87);
+		VERTEX += supple * part_foliage(base, mix(base,VERTEX,.81), .92, height, shrub ? .74 : .87);
 	}
 	VERTEX.xz += height * flex * wind * 0.055;
 	VERTEX.y += length(branch) * flex * flutter * 0.045;
@@ -48,7 +51,7 @@ void vertex() {
 		NORMAL = normalize(normalize(spread) + 0.21 * NORMAL);
 		float edge = 1.0 - UV.y;
 		float weight = smoothstep(0.0, 0.8, edge);
-		VERTEX.xz += (wind * 0.043 + 0.019 * flutter) * weight * min(1.0, height);
+		VERTEX.xz += supple * (wind * 0.043 + 0.019 * flutter) * weight * min(1.0, height);
 		COLOR.rgb *= (0.69 + 0.38 * edge + 0.12 * smoothstep(0.0, 7.0, height));
 		if (bracken) {
 			VERTEX.xz += height * (wind * 0.096 + branch * 0.062 * flutter);

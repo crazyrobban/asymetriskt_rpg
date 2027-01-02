@@ -56,7 +56,7 @@ func register_batch(batch: MultiMeshInstance3D, kind: String, transforms: Array,
 	for id: Vector2i in roots:
 		var plant := fuel.plants.get(id) as Fuel.Plant
 		if plant and plant.mesh == batch.multimesh and plant.kind == int(roots[id].y):
-			fuel.light(id, roots[id].x)
+			fuel.light(id, roots[id].x, roots[id].z)
 
 
 func trace(origin: Vector3, end: Vector3) -> Dictionary:
@@ -65,18 +65,30 @@ func trace(origin: Vector3, end: Vector3) -> Dictionary:
 
 func ignite(plant: Dictionary) -> void:
 	var id: Vector2i = plant.key
-	if roots.has(id) or not valid_plant(id, plant.kind):
+	if not valid_plant(id, plant.kind):
 		return
+	var at := now()
+	var rain: float = level.weather.next_rain(at)
+	if rain <= at:
+		return
+	# Keep the cutoff with the ignition for unloaded plots, late
+	# reports from a distant caster and migration to a new host.
+	var event := Vector3(at, plant.kind, rain)
 	if not level.party_seed:
-		_start(id, plant.kind, now())
+		_start(id, event)
 	elif multiplayer.is_server():
-		_start.rpc(id, plant.kind, now())
+		_start.rpc(id, event)
 
 
 func valid_plant(id: Vector2i, kind: int) -> bool:
+	if roots.has(id):
+		var last: Vector3 = roots[id]
+		if kind != int(last.y) or kind == Fuel.Kind.CROP or now() < last.z \
+				or last.z - floori(last.x * Fuel.TICKS) * STEP >= Fuel.BURN_THROUGH * Fuel.LIFETIME[kind]:
+			return false
 	var plant := fuel.plants.get(id) as Fuel.Plant
 	if plant:
-		return plant.kind == kind and plant.start > now()
+		return plant.kind == kind and plant.available(now())
 	# The caster can be several areas ahead of the host. A remote event
 	# can only affect the matching species when that area streams in.
 	return level.party_seed > 0 and kind in Fuel.Kind.values() and not level.stream.contains(
@@ -84,12 +96,12 @@ func valid_plant(id: Vector2i, kind: int) -> bool:
 
 
 @rpc("authority", "call_local", "reliable")
-func _start(id: Vector2i, kind: int, at: float) -> void:
-	if roots.has(id):
+func _start(id: Vector2i, event: Vector3) -> void:
+	if roots.has(id) and roots[id].x >= event.x:
 		return
-	roots[id] = Vector2(at, kind)
-	if fuel.plants.has(id) and fuel.plants[id].kind == kind:
-		fuel.light(id, roots[id].x)
+	roots[id] = event
+	if fuel.plants.has(id) and fuel.plants[id].kind == int(event.y):
+		fuel.light(id, event.x, event.z)
 	_until_tick = 0.0
 
 
@@ -98,7 +110,7 @@ func restore(saved: Dictionary) -> void:
 	_until_tick = 0.0
 	for id: Vector2i in roots:
 		if fuel.plants.has(id) and fuel.plants[id].kind == int(roots[id].y):
-			fuel.light(id, roots[id].x)
+			fuel.light(id, roots[id].x, roots[id].z)
 
 
 func _physics_process(delta: float) -> void:
@@ -111,7 +123,8 @@ func _physics_process(delta: float) -> void:
 			player.velocity = Vector3.ZERO
 			player.reset_traversal()
 			player.reset_physics_interpolation()
-	if not fuel.pending() and fuel.active.is_empty() and _scorched.is_empty() and not blaze.visible and _exposure <= 0.0:
+	if not fuel.pending() and fuel.active.is_empty() and fuel.smoking.is_empty() \
+			and _scorched.is_empty() and not blaze.visible and _exposure <= 0.0:
 		return
 	_until_tick -= delta
 	if _until_tick > 0.00001:
@@ -125,33 +138,31 @@ func _physics_process(delta: float) -> void:
 func advance(time: float) -> void:
 	fuel.advance(time)
 	var feet := player.global_position
-	for id: Vector2i in fuel.active.keys():
-		if fuel.active[id].finish(time):
-			fuel.active.erase(id)
+	fuel.update_heat(time)
 	var in_fire := false
-	var wheat := false
+	var crops := false
 	# Damage is per player, never per overlapping stalk. The same small
 	# spatial bins serve the projectile, the burn and the player's feet.
 	if not fuel.active.is_empty():
 		for plant: Fuel.Plant in fuel.nearby(feet):
-			if plant.start <= time and time < plant.start + Fuel.LIFETIME[plant.kind] and plant.touching(feet):
+			if plant.start <= time and time < plant.stop and plant.touching(feet):
 				in_fire = true
-				if plant.kind == Fuel.Kind.WHEAT:
-					wheat = true
+				if plant.kind == Fuel.Kind.CROP:
+					crops = true
 					break
-	blaze.refresh(fuel.active, feet, time)
-	_contact(in_fire, wheat, time)
+	blaze.refresh(fuel.active, feet, time, fuel.smoking)
+	_contact(in_fire, crops, time)
 	_update_effects(time)
 
 
-func _contact(in_fire: bool, wheat: bool, time: float) -> void:
+func _contact(in_fire: bool, crops: bool, time: float) -> void:
 	var immersed: bool = level.river_senses.depth_at(player.global_position) > 0.04
-	if immersed or player.health <= 0:
+	if immersed or level.weather.exposed() or player.health <= 0:
 		_exposure = 0.0
 		if player.enflamed > 0.0:
 			_publish(0.0)
 		return
-	_exposure = _exposure + STEP if wheat else 0.0
+	_exposure = _exposure + STEP if crops else 0.0
 	if _exposure >= EXPOSURE and player.enflamed <= 0.0:
 		_publish(time + DURATION)
 		_exposure = 0.0
@@ -171,7 +182,7 @@ func _contact(in_fire: bool, wheat: bool, time: float) -> void:
 func _kindle_nearby() -> void:
 	var p := player.global_position
 	for plant: Fuel.Plant in fuel.nearby(p):
-		if plant.start <= now() or not plant.touching(p):
+		if not plant.available(now()) or not plant.touching(p):
 			continue
 		var id := Fuel.key(plant.point)
 		if not level.party_seed or multiplayer.is_server():

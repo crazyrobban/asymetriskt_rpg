@@ -20,6 +20,8 @@ The clip uses the game’s movement and interactions with the HUD hidden and the
 2. In Combat Practice, lock onto a raider with **Tab** and click once. Watch for one hit and a 15-point mana drop. Wait two seconds for recovery to begin.
 3. On the North Road, aim at a fence rail, then just above it at the wheat. Check that the first shot stops. Walk into the flames, wait for [**Enflamed**](screenshots/wildfire/enflamed.jpg) and step away. You can still steer. Wading puts you out.
 4. Look for [bare twigs](screenshots/wildfire/brush-after.jpg) and a [burning crown](screenshots/wildfire/oak-crown.jpg). Travel far enough to unload the field, then return. The stubble should still be there.
+5. On seed 681, fire into each of the first five plots during clear weather. Wheat, barley and flax all burn. Run with `--weather=fast` to see a front move in. Wait under cover and watch the exposed rows go out. Try another shot during the shower and a third on unburned stalks once it clears.
+6. [Watch the oak burn and cool](screenshots/road-encounters/smouldering-oak.mp4). Compare the bare branches to the tree behind them. The world clock skips ahead, then returns to normal speed two minutes after burnout. The smoke has no light, sound or contact damage.
 5. In co-op, have a guest Mage fire while the host visits another town. Check the same field on return. Only players who touched fire should lose health.
 
 ## Crossing in a storm

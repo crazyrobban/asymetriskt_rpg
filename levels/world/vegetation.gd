@@ -225,7 +225,7 @@ func _instance(kind: String, p: Vector3, size: float, angle: float) -> void:
 	var tile := Vector2i(floori(p.x / cell), floori(p.z / cell))
 	# Keep one connected plot together. A fire can resume from its first
 	# sheaf without waiting for another tile to finish installing.
-	if kind == "Wheat":
+	if kind in CROPS:
 		tile = Vector2i(_field, 0)
 	if not _batches.has(kind):
 		_batches[kind] = {}

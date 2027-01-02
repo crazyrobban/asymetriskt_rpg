@@ -164,9 +164,9 @@ See [directional attacks in the idea board](IDEAS.md#riktningsstyrda-attacker) f
 | RPG-232 | Recover mana slowly outside spell use | Robert | ![Done] | 111, 161 | Stop casting and watch mana return gradually to its cap. Recovery pauses during channeling and repeated casts. |
 | RPG-234 | Add quiet fire ambience | Robert | ![Done] | 117, 197 | Convert campfire.mp3 to a looping Ogg. Listen near road campfires and tavern hearths, then move away or mute effects. |
 | RPG-235 | Add town fountain ambience | Robert | ![Done] | 199 | Convert water_fountain.mp3 to a looping Ogg and verify gentle local sound at town fountains with distance falloff. |
-| RPG-237 | Keep charred trees smoking | Robert | In progress | 233 | Let a tree burn out. Smoke rises from the blackened trunk for at least 120 seconds afterwards, then clears. Check a return trip. |
-| RPG-238 | Still the branches of burned trees | Robert | In progress | 233 | Compare a burned tree to a living neighbour during a gust. The charred trunk and branches hold still. |
-| RPG-239 | Suppress wildfire in rain | Robert | In progress | 74, 233 | Rain puts out active vegetation fires, halts field spread and prevents new ignitions while raining. Unburned crops can catch again after it clears. |
+| RPG-237 | Keep charred trees smoking | Robert | ![Done] | 233 | Let a tree burn out. Smoke rises from the blackened trunk for at least 120 seconds afterwards, then clears. Check a return trip. |
+| RPG-238 | Still the branches of burned trees | Robert | ![Done] | 233 | Compare a burned tree to a living neighbour during a gust. The charred trunk and branches hold still. |
+| RPG-239 | Suppress wildfire in rain | Robert | ![Done] | 74, 233 | Rain puts out active vegetation fires, halts field spread and prevents new ignitions while raining. Unburned crops can catch again after it clears. |
 | RPG-215 | Open Settings from the game menu | Robert | ![Done] | 30 | Press Esc in solo and co-op. Change settings, test display rollback and return to the same session with the correct mouse and pause state. |
 | RPG-216 | Replace placeholder rainfall | Robert | ![Done] | 74 | Loop the supplied `relaxing-rain.mp3` as `rain.ogg` during rain. Verify fades, shelter and the Sound effects slider. |
 | RPG-217 | Replace placeholder river audio | Robert | ![Done] | 195 | Loop the supplied river recording near crossings and fade out as the listener walks away. |
@@ -281,7 +281,7 @@ See [directional attacks in the idea board](IDEAS.md#riktningsstyrda-attacker) f
 | RPG-228 | Show wetness on bridge planks and stone | Robert | ![Done] | 186 | Compare a dry bridge with rain and gradual drying. Check the wood deck and stone supports from the road and the bank. |
 | RPG-230 | Animate the ponytail | Robert | ![Done] | 40, 100 | The tie stays attached while the hair trails, swings on jumps and settles after landing. Check local and remote characters. |
 | RPG-236 | Remove church stonework flicker | Robert | ![Done] | 219 | Look up under the entrance arch and move past the interior wall emblem. Inspect both mirrored layouts for overlapping surfaces. |
-| RPG-240 | Let every grain field catch fire | Robert | In progress | 233 | Fire into successive fields along the North Road, including barley and flax. Check spread within each plot, after travel and in co-op. |
+| RPG-240 | Let every grain field catch fire | Robert | ![Done] | 233 | Fire into successive fields along the North Road, including barley and flax. Check spread within each plot, after travel and in co-op. |
 | RPG-241 | Show ponytail follow-through during a Rogue jump | Robert | ![Done] | 230 | Run and jump with the Ponytail cut. Watch it swing with each stride, lift during the fall and settle after landing. Check from the gameplay camera with and without a cape. |
 | RPG-209 | Fit the torch flame to the cup | Robert | ![Done] | 197 | View a carried torch from behind and from the side. The base of the fire fits the metal rim at rest and in motion. |
 | RPG-210 | Apply UI scale to the in-game HUD | Robert | ![Done] | 188 | Change the scale from 50% to 125%. Gameplay panels and key hints resize around their anchors. The title menu retains its original layout. |

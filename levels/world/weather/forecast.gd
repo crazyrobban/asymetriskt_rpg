@@ -16,6 +16,7 @@ var sheltered := false
 var ends := PackedFloat64Array()
 var fades := PackedFloat64Array()
 var _override := ""
+var _rain_starts := PackedFloat64Array()
 
 
 func start(world_seed: int, preview := "") -> void:
@@ -24,6 +25,7 @@ func start(world_seed: int, preview := "") -> void:
 	_override = preview
 	ends.clear()
 	fades.clear()
+	_rain_starts.clear()
 	var at := 0.0
 	for i in 48:
 		var sky: Vector2 = PHASES[i % PHASES.size()]
@@ -37,7 +39,28 @@ func start(world_seed: int, preview := "") -> void:
 		fades.append(rng.randf_range(18.0, 32.0))
 		at += hold + fades[i]
 		ends.append(at)
+		if PHASES[(i + 1) % PHASES.size()] == RAIN:
+			# Invert the same smoothstep as _sky. A fire started far from
+			# the camera must stop at the very same tick on every machine.
+			var fraction := 0.5 - sin(asin(1.0 - 2.0 * THRESHOLD) / 3.0)
+			_rain_starts.append(at - (1.0 - fraction) * fades[i])
 	sample(0.0, false)
+
+
+# Absolute time of the first rain after a dry instant. Sheltering the
+# camera does not keep a field outside dry. Sample without advancing time.
+func next_rain(seconds: float) -> float:
+	if _override in OPTIONS:
+		return seconds if _override == "rain" else INF
+	if ends.is_empty():
+		return INF
+	var rate := 6.0 if _override == "fast" else 1.0
+	var time := fposmod(seconds * rate, ends[-1])
+	if _sky(time).y >= THRESHOLD:
+		return seconds
+	var next := _rain_starts.bsearch(time)
+	var onset := _rain_starts[next] if next < _rain_starts.size() else ends[-1] + _rain_starts[0]
+	return seconds + (onset - time) / rate
 
 
 func sample(seconds: float, inside: bool) -> void:

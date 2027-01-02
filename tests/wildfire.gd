@@ -152,7 +152,7 @@ func check_field() -> void:
 		return
 	var source: Vector2i = fire.roots.keys()[0]
 	var seed: Fuel.Plant = fire.fuel.plants[source]
-	check(seed.kind == Fuel.Kind.WHEAT and fire.blaze.visible, "Wrong plant")
+	check(seed.kind == Fuel.Kind.CROP and fire.blaze.visible, "Wrong plant")
 	var first := seed.start
 	check(fire.fuel.active.size() < 12 and fire.fuel.pending(), "Field ignited all at once")
 	for d: Vector2i in Fuel.ADJACENT:
@@ -261,7 +261,7 @@ func check_revisit() -> void:
 	var expected := (int(field.size.x / Fuel.STEP_X) - 1) * (int(field.size.y / Fuel.STEP_Z) - 1)
 	var marked := 0
 	for plant: Fuel.Plant in fire.fuel.plants.values():
-		if plant.kind == Fuel.Kind.WHEAT and is_finite(plant.start):
+		if plant.kind == Fuel.Kind.CROP and is_finite(plant.start):
 			marked += 1
 			check(field.has_point(Vector2(plant.point.x, plant.point.z)), "Fire escaped its field")
 	check(marked == expected and not fire.fuel.pending(), "Missed a sheaf or crossed a crop boundary")

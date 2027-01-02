@@ -39,15 +39,15 @@ func _ready() -> void:
 	hide()
 
 
-func _add(point: Vector3, size: float, seed: float, type: float) -> void:
+func _add(point: Vector3, size: float, seed: float, type: float, density := 1.0) -> void:
 	if _count == CAPACITY:
 		return
 	multimesh.set_instance_transform(_count, Transform3D(Basis.from_scale(Vector3.ONE * size), point))
-	multimesh.set_instance_custom_data(_count, Color(fposmod(seed, 1.0), fposmod(seed * 3.1, 1.0), type, 0))
+	multimesh.set_instance_custom_data(_count, Color(fposmod(seed, 1.0), fposmod(seed * 3.1, 1.0), type, density))
 	_count += 1
 
 
-func _wheat(plant: Fuel.Plant, scale: float, seed: float, distance: float) -> void:
+func _crop(plant: Fuel.Plant, scale: float, seed: float, distance: float) -> void:
 	# The nearest stalks have their own flame and embers. Combine distant
 	# stalks in world-space clumps so one field cannot swallow the budget.
 	var p := plant.point
@@ -72,10 +72,12 @@ func _blaze(plant: Fuel.Plant, age: float, distance: float) -> void:
 	var seed := plant.point.dot(Vector3(0.512, 0.321, 0.799))
 	var life: float = Fuel.LIFETIME[plant.kind]
 	var scale := plant.scale * (0.25 + 0.75 * smoothstep(0.0, 0.63, age)) * (1.0 - smoothstep(0.76, 1.0, age / life))
+	if plant.kind == Fuel.Kind.TREE and age > 0.82 * life:
+		_smoke(plant, plant.start + age, smoothstep(0.82, 1.0, age / life))
 	if scale < 0.035:
 		return
-	if plant.kind == Fuel.Kind.WHEAT:
-		_wheat(plant, scale, seed, distance)
+	if plant.kind == Fuel.Kind.CROP:
+		_crop(plant, scale, seed, distance)
 		return
 	var tree := plant.kind == Fuel.Kind.TREE
 	var n := 21 if tree else 7
@@ -92,7 +94,22 @@ func _blaze(plant: Fuel.Plant, age: float, distance: float) -> void:
 			_add(point, size * 1.62, seed + i * 0.39, 2.0)
 
 
-func refresh(active: Dictionary, eye: Vector3, now: float) -> void:
+func _smoke(plant: Fuel.Plant, now: float, onset := 1.0) -> void:
+	# Several wisps start among the bare limbs, staggered so the whole
+	# plume never disappears between cycles. Fade only after two minutes.
+	var seed := plant.point.dot(Vector3(0.512, 0.321, 0.799))
+	var age := now - plant.stop
+	var cooling := 1.0 - 0.26 * smoothstep(0.0, 100.0, age)
+	var density := onset * cooling * (1.0 - smoothstep(120.0, Fuel.SMOKE_SECONDS, age))
+	for i in 4:
+		var t := float(i) / 3.0
+		var point := plant.point + Vector3.UP * plant.height * (0.08 + 0.63 * t)
+		point += Vector3.RIGHT.rotated(Vector3.UP, seed + 2.4 * i) * (0.22 + t * 0.41) * plant.scale
+		for j in 6:
+			_add(point, plant.scale * (1.21 + t * 0.46), seed + i * 0.618 + j / 6.0, 3.0, density)
+
+
+func refresh(active: Dictionary, eye: Vector3, now: float, smoking := {}) -> void:
 	_count = 0
 	_clumps.clear()
 	var nearest := INF
@@ -109,6 +126,9 @@ func refresh(active: Dictionary, eye: Vector3, now: float) -> void:
 			hot = plant.point + Vector3.UP * 0.87
 			nearest = distance
 			strength = 1.0 - smoothstep(0.78, 1.0, age / Fuel.LIFETIME[plant.kind])
+	for plant: Fuel.Plant in smoking.values():
+		if _count < CAPACITY and eye.distance_squared_to(plant.point) < 105.0 * 105.0:
+			_smoke(plant, now)
 	multimesh.visible_instance_count = _count
 	visible = _count > 0
 	_light.visible = nearest < 28.0 * 28.0

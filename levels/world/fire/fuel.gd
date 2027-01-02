@@ -4,10 +4,13 @@ extends RefCounted
 
 const Budget := preload("res://levels/world/build_budget.gd")
 
-enum Kind { WHEAT, BUSH, TREE }
-const SPECIES := {"Wheat": Kind.WHEAT, "Shrub": Kind.BUSH, "Oak": Kind.TREE, "Birch": Kind.TREE,
+enum Kind { CROP, BUSH, TREE }
+const SPECIES := {"Wheat": Kind.CROP, "Barley": Kind.CROP, "Flax": Kind.CROP,
+		"Shrub": Kind.BUSH, "Oak": Kind.TREE, "Birch": Kind.TREE,
 		"Fir": Kind.TREE, "Spruce": Kind.TREE, "Apple": Kind.TREE, "Blossom": Kind.TREE}
 const LIFETIME := [6.8, 24.0, 42.0]
+const BURN_THROUGH := 0.7
+const SMOKE_SECONDS := 135.0
 const CELL := 4.0
 const STEP_X := 0.7
 const STEP_Z := 0.52
@@ -27,6 +30,17 @@ class Plant:
 	var mesh: MultiMesh
 	var index: int
 	var start := INF
+	var rain_at := INF
+	var stop: float:
+		get: return minf(start + LIFETIME[kind], rain_at)
+
+	func singed() -> bool:
+		# Rain can spare a tree or a bush if its wood has not burned
+		# through yet. A lit sheaf is lost, its neighbours may survive.
+		return kind != Kind.CROP and stop < start + BURN_THROUGH * LIFETIME[kind]
+
+	func available(time: float) -> bool:
+		return time < start or (time >= stop and singed())
 
 	func touching(feet: Vector3) -> bool:
 		var reach: float = 0.17 + REACH[kind] * scale
@@ -34,14 +48,14 @@ class Plant:
 				and Vector2(feet.x - point.x, feet.z - point.z).length_squared() < reach * reach
 
 	func along(origin: Vector3, offset: Vector3, now: float) -> float:
-		var radius := 0.44 if kind == Kind.WHEAT else 0.76
+		var radius := 0.44 if kind == Kind.CROP else 0.76
 		if kind != Kind.TREE:
 			return _ellipsoid(origin, offset, point + Vector3.UP * height * 0.46, radius * scale, height * 0.62)
 		# The low trunk and higher canopy leave space to shoot between trees.
 		var trunk := AABB(point - Vector3(0.26, 0, 0.26) * scale, Vector3(0.52 * scale, height, 0.52 * scale))
 		var hit = trunk.intersects_segment(origin, origin + offset)
 		var time := INF
-		if now - start < LIFETIME[Kind.TREE] * 0.7:
+		if now - start < LIFETIME[Kind.TREE] * BURN_THROUGH or singed():
 			time = _ellipsoid(origin, offset, point + Vector3.UP * height * 0.72,
 					minf(1.91 * scale, height * 0.36), height * 0.33)
 		if hit is Vector3:
@@ -61,15 +75,20 @@ class Plant:
 		return INF if d < 0.0 or b >= 0.0 else c / (-b + sqrt(d))
 
 	func finish(now: float) -> bool:
-		var progress := clampf((now - start) / LIFETIME[kind], 0.0, 1.0)
+		var progress := clampf((minf(stop, now) - start) / LIFETIME[kind], 0.0, 1.0)
 		var charred := smoothstep(0.0, 0.89, progress)
 		var heat := 1.0 - smoothstep(0.62, 1.0, progress)
+		if now >= stop:
+			heat = 0.0
+			if not singed():
+				charred = 1.0
 		mesh.set_instance_custom_data(index, Color(charred, heat, 0, 0))
-		return progress >= 1.0
+		return now >= stop
 
 
 var plants: Dictionary[Vector2i, Plant] = {}
 var active: Dictionary[Vector2i, Plant] = {}
+var smoking: Dictionary[Vector2i, Plant] = {}
 var _cells: Dictionary[Vector2i, Array] = {}
 var _due: Dictionary[int, Array] = {}
 var behind := false
@@ -121,6 +140,7 @@ func _remove(keys: Array[Vector2i], mesh: MultiMesh) -> void:
 			_cells.erase(tile)
 		plants.erase(id)
 		active.erase(id)
+		smoking.erase(id)
 
 
 func nearby(point: Vector3) -> Array[Plant]:
@@ -143,7 +163,7 @@ func trace(origin: Vector3, end: Vector3, now: float) -> Dictionary:
 	for x in range(lo.x, hi.x + 1):
 		for z in range(lo.y, hi.y + 1):
 			for plant: Plant in _cells.get(Vector2i(x, z), []):
-				if plant.start <= now and plant.kind != Kind.TREE:
+				if plant.kind != Kind.TREE and not plant.available(now):
 					continue
 				var t := plant.along(origin, offset, now)
 				if t >= 0.0 and t <= 1.0 and t < first:
@@ -154,14 +174,15 @@ func trace(origin: Vector3, end: Vector3, now: float) -> Dictionary:
 	return {"key": key(closest.point), "kind": closest.kind, "contact": origin + offset * first}
 
 
-func light(id: Vector2i, at: float) -> void:
+func light(id: Vector2i, at: float, rain := INF) -> void:
 	var plant := plants.get(id) as Plant
-	if plant and plant.start > at:
-		_schedule(id, plant, floori(at * TICKS))
+	if plant and at < rain and plant.available(at):
+		_schedule(id, plant, floori(at * TICKS), rain)
 
 
-func _schedule(id: Vector2i, plant: Plant, tick: int) -> void:
+func _schedule(id: Vector2i, plant: Plant, tick: int, rain: float) -> void:
 	plant.start = float(tick) / TICKS
+	plant.rain_at = rain
 	if not _due.has(tick):
 		_due[tick] = []
 	_due[tick].append(id)
@@ -192,16 +213,33 @@ func advance(time: float) -> void:
 			var plant := plants.get(id) as Plant
 			if not plant or is_inf(plant.start) or roundi(plant.start * TICKS) != tick:
 				continue # Unloaded, or a nearer flame arrived first.
-			if time - plant.start < LIFETIME[plant.kind]:
+			if time < plant.stop:
 				active[id] = plant
 			else:
-				plant.finish(time)
-			if plant.kind == Kind.WHEAT:
-				_spread(id, tick)
+				_finish(id, plant, time)
+			if plant.kind == Kind.CROP:
+				_spread(id, tick, plant.rain_at)
 		_due.erase(tick)
 
 
-func _spread(from: Vector2i, tick: int) -> void:
+func update_heat(time: float) -> void:
+	for id: Vector2i in smoking.keys():
+		if time >= smoking[id].stop + SMOKE_SECONDS:
+			smoking.erase(id)
+	for id: Vector2i in active.keys():
+		if _finish(id, active[id], time):
+			active.erase(id)
+
+
+func _finish(id: Vector2i, plant: Plant, time: float) -> bool:
+	if not plant.finish(time):
+		return false
+	if plant.kind == Kind.TREE and not plant.singed() and time < plant.stop + SMOKE_SECONDS:
+		smoking[id] = plant
+	return true
+
+
+func _spread(from: Vector2i, tick: int, rain: float) -> void:
 	# Stalks vary in dryness. The prevailing wind favours the east, so
 	# a flame follows irregular furrows without crossing a missing row.
 	for delta: Vector2i in ADJACENT:
@@ -211,10 +249,12 @@ func _spread(from: Vector2i, tick: int) -> void:
 			var side := delta.sign()
 			next = next + side if plants.has(next + side) else next - side
 		var neighbour := plants.get(next) as Plant
-		if not neighbour or neighbour.kind != Kind.WHEAT or neighbour.start * TICKS <= tick + 2:
+		if not neighbour or neighbour.kind != Kind.CROP or neighbour.start * TICKS <= tick + 2:
 			continue
 		var delay := 2 + absi(hash(next)) % 6
 		if delta.x < 0:
 			delay += 2
-		if neighbour.start > float(tick + delay) / TICKS:
-			_schedule(next, neighbour, tick + delay)
+		var at := float(tick + delay) / TICKS
+		# Never queue a spark for the far side of the next shower.
+		if at < rain and neighbour.start > at:
+			_schedule(next, neighbour, tick + delay, rain)
