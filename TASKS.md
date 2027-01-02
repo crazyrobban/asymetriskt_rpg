@@ -96,6 +96,10 @@ We're building a 3D medieval RPG in Godot with an over-the-shoulder camera. Our 
 | RPG-155 | Hand-placed winged imp boss | Robert | ![Done] | 55, 114 | Face a towering imp with burning wings, a greatsword and a large health pool. Evade three distinct, telegraphed attacks, defeat it and verify it never appears through random spawns. Reserve its permanent location for a future dungeon. |
 | RPG-191 | Let Warriors and Mages vault fences | Robert | In progress | 15, 27 | Both classes can vault a low fence from either side and land on clear ground. Check that they still cannot jump in open terrain and that Rogues retain their jump. |
 | RPG-193 | Give sprinting a forward lean and stamina cost | Robert | In progress | 15, 38 | Hold Shift while moving. The character leans farther forward than when jogging and spends stamina while sprinting. Check that exhaustion ends the sprint and that stamina recovers at normal pace. |
+| RPG-224 | Charge 30 stamina per Rogue jump | Robert | In progress | 27, 38 | Allow a grounded jump at exactly 30 stamina, charge once and reject attempts below 30. Preserve wall traversal and other classes’ vaults. |
+| RPG-227 | Relax the walking pace | Robert | In progress | 105 | Toggle V and compare movement, stride and footsteps. Slow the walk without changing jog or sprint. |
+| RPG-231 | Add a Firebolt Staff for Mages | Robert | In progress | 52, 61 | Equip the staff on a Mage and cast visible firebolts. Spend mana per shot, hit enemies or vegetation and stop at solid cover. Check co-op. |
+| RPG-233 | Burn vegetation and apply Enflamed | Robert | In progress | 68, 187 | Ignite bushes, trees and wheat. Leave charred husks, spread between nearby wheat, damage players on contact and trigger Enflamed after sustained field exposure. Verify shared fires. |
 | RPG-200 | Animate drinking ale and throwing the empty mug | Robert | In progress | 117 | Press G while standing or seated. The character raises the mug to their lips, tips it back to drain the ale, then throws the empty mug onto the floor. Check the sequence from another player's view. |
 | RPG-201 | Operate tavern doors with Interact | Robert | In progress | 117 | Press F from either side to open or close a door. Walking up to it or away from it leaves its state unchanged. Slow the swing and keep collision aligned with the door throughout. |
 | RPG-204 | Add idle breathing and subtle cape movement | Robert | In progress | 15, 79, 165 | Watch each class stand still with weapons drawn, sheathed and unequipped. The chest and shoulders rise and fall gently, the feet stay planted and the wind barely stirs the cape. |
@@ -154,6 +158,11 @@ See [directional attacks in the idea board](IDEAS.md#riktningsstyrda-attacker) f
 
 | ID | Task | Claimed by | Status | Depends on | Completion check |
 | --- | --- | --- | --- | --- | --- |
+| RPG-226 | Improve rain depth and motion | Robert | In progress | 74, 211 | Compare light and heavy rain against bright sky and dark ground. Vary droplet appearance, wind, depth and impacts while respecting shelter. |
+| RPG-229 | Hide equipped headgear | Robert | In progress | 14, 110 | Toggle a checkbox on the inventory head slot. Restore hair, keep armor stats and remember the choice for that character, including in co-op. |
+| RPG-232 | Recover mana slowly outside spell use | Robert | In progress | 111, 161 | Stop casting and watch mana return gradually to its cap. Recovery pauses during channeling and repeated casts. |
+| RPG-234 | Add quiet fire ambience | Robert | In progress | 117, 197 | Convert campfire.mp3 to a looping Ogg. Listen near road campfires and tavern hearths, then move away or mute effects. |
+| RPG-235 | Add town fountain ambience | Robert | In progress | 199 | Convert water_fountain.mp3 to a looping Ogg and verify gentle local sound at town fountains with distance falloff. |
 | RPG-215 | Open Settings from the game menu | Robert | In progress | 30 | Press Esc in solo and co-op. Change settings, test display rollback and return to the same session with the correct mouse and pause state. |
 | RPG-216 | Replace placeholder rainfall | Robert | In progress | 74 | Loop relaxing-rain.ogg during rain. Verify fades, shelter and the Sound effects slider. |
 | RPG-217 | Replace placeholder river audio | Robert | In progress | 195 | Loop the supplied river recording near crossings and fade out as the listener walks away. |
@@ -263,6 +272,11 @@ See [directional attacks in the idea board](IDEAS.md#riktningsstyrda-attacker) f
 
 | ID | Task | Claimed by | Status | Depends on | Completion check |
 | --- | --- | --- | --- | --- | --- |
+| RPG-223 | Lock airborne movement to takeoff velocity | Robert | In progress | 27, 15 | Jump from rest, a walk, a jog or a sprint. Press, turn, release or change pace in midair without changing horizontal velocity. Landing restores control. |
+| RPG-225 | Prevent feet clipping through long cloaks | Robert | In progress | 43, 165 | Check boots and bare heels during walking, jogging, sprinting, takeoff and landing across body sizes. The hem clears the moving legs. |
+| RPG-228 | Show wetness on bridge planks and stone | Robert | In progress | 186 | Compare a dry bridge with rain and gradual drying. Check the wood deck and stone supports from the road and the bank. |
+| RPG-230 | Animate the ponytail | Robert | In progress | 40, 100 | The tie stays attached while the hair trails, swings on jumps and settles after landing. Check local and remote characters. |
+| RPG-236 | Remove church stonework flicker | Robert | In progress | 219 | Look up under the entrance arch and move past the interior wall emblem. Inspect both mirrored layouts for overlapping surfaces. |
 | RPG-209 | Fit the torch flame to the cup | Robert | In progress | 197 | View a carried torch from behind and from the side. The base of the fire fits the metal rim at rest and in motion. |
 | RPG-210 | Apply UI scale to the in-game HUD | Robert | In progress | 188 | Change the scale from 50% to 125%. Gameplay panels and key hints resize around their anchors. The title menu retains its original layout. |
 | RPG-211 | Keep rain visible outside cover | Robert | In progress | 186 | Stand below an arch, gate and awning. Rain falls on exposed ground nearby while the player and sheltered space stay dry. |
