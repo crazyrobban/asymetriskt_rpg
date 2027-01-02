@@ -1,0 +1,13 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {},
+&"internal_name": "tag_physical",
+"kind": "Tags",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Physical",
+&"uuid": "1392c3ed-a4ba-5a4e-8ec4-e531d10fc117"
+}

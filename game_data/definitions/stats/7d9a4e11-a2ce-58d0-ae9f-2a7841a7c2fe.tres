@@ -1,0 +1,18 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"base": 5,
+"category": "Offence",
+"maximum": 100,
+"unit": "%"
+},
+&"internal_name": "critical_chance",
+"kind": "Stats",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Critical Chance",
+&"uuid": "7d9a4e11-a2ce-58d0-ae9f-2a7841a7c2fe"
+}

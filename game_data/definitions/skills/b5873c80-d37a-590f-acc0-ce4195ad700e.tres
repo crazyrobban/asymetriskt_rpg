@@ -1,0 +1,18 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"cost": 30,
+"damage_scale": 120,
+"effects": ["33db682f-f22d-5823-98cd-9ec262336521"],
+"mana_cost": 15
+},
+&"internal_name": "flaming_strike",
+"kind": "Skills",
+"moves": {},
+"note": "",
+"parent": "82151fdf-9c84-53be-9311-e6c4eab98bca",
+"title": "Flaming strike",
+&"uuid": "b5873c80-d37a-590f-acc0-ce4195ad700e"
+}
