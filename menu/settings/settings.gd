@@ -310,12 +310,13 @@ func _process(_delta: float) -> void:
 		dialog.queue_redraw()
 
 
-func _revert() -> void:
-	set_process(false)
-	deadline = 0
-	dialog.hide()
-	queue_redraw()
-	dialog.queue_free()
+func _exit_tree() -> void:
+	# A disconnection can remove the whole level during confirmation.
+	if deadline and is_instance_valid(prefs) and prefs.is_inside_tree():
+		_restore_display()
+
+
+func _restore_display() -> void:
 	draft.display = prefs.values.display
 	draft.resolution = prefs.values.resolution
 	var size_before: Vector2i = previous_size if draft.display == "Windowed" else draft.resolution
@@ -323,6 +324,15 @@ func _revert() -> void:
 	# A player may have maximized the window using the title bar.
 	if draft.display == "Windowed" and previous_mode == Window.MODE_MAXIMIZED:
 		get_window().mode = previous_mode
+
+
+func _revert() -> void:
+	set_process(false)
+	deadline = 0
+	dialog.hide()
+	queue_redraw()
+	dialog.queue_free()
+	_restore_display()
 	form.show()
 	_refresh()
 	if preview_image.is_visible_in_tree():

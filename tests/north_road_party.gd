@@ -10,6 +10,13 @@ func start_destination() -> void:
 			lobby.get_node("%Tavern").get_global_rect()):
 		fail("Invalid North Road destination button")
 		return
+	if count == 4 and OS.has_environment("RPG_CAPTURES") and DisplayServer.get_name() != "headless":
+		await RenderingServer.frame_post_draw
+		if not lobby.get_node("%Sharing").is_visible_in_tree():
+			var path := OS.get_environment("RPG_CAPTURES").path_join("lobby.png")
+			if root.get_texture().get_image().save_png(path) != OK:
+				fail("Could not save the full lobby")
+				return
 	button.pressed.emit()
 
 

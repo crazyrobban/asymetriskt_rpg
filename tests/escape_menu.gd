@@ -38,6 +38,9 @@ func key(code: Key) -> void:
 
 
 func click(position: Vector2) -> void:
+	# Input.parse_input_event takes window pixels, even after a display preview.
+	if DisplayServer.get_name() != "headless":
+		position = root.get_stretch_transform() * position
 	for down in [true, false]:
 		var event := InputEventMouseButton.new()
 		event.position = position
@@ -50,6 +53,13 @@ func click(position: Vector2) -> void:
 			Input.parse_input_event(event)
 			Input.flush_buffered_events()
 		await process_frame
+
+
+func capture(label: String) -> void:
+	if DisplayServer.get_name() != "headless" and OS.has_environment("RPG_CAPTURES"):
+		await RenderingServer.frame_post_draw
+		var path := OS.get_environment("RPG_CAPTURES").path_join(label + ".png")
+		check(root.get_texture().get_image().save_png(path) == OK, "Could not capture menu")
 
 
 func run() -> void:
@@ -66,6 +76,10 @@ func run() -> void:
 	var raider: CharacterBody3D = level.raider
 	player.position = raider.position + Vector3.BACK * 5.0
 	await create_timer(0.15).timeout
+	# An unattended test window can start behind another X11 window.
+	if DisplayServer.get_name() == "X11" and not root.has_focus():
+		pointer(Input.MOUSE_MODE_VISIBLE)
+		root.focus_entered.emit()
 	pointer(Input.MOUSE_MODE_CAPTURED)
 	switch_windows(Input.MOUSE_MODE_CAPTURED)
 	await key(KEY_I)
@@ -93,22 +107,36 @@ func run() -> void:
 	await create_timer(0.25).timeout
 	check(current_scene == level and raider.position == frozen, "Practice should stay frozen")
 	check(menu.get_node("%Resume").has_focus(), "Resume should have focus")
+	await capture("game-menu")
 	var settings: Button = menu.get_node("%Settings")
 	await click(settings.get_global_rect().get_center())
 	check(menu.settings and paused and not player._controls_enabled, "Settings lost pause")
 	var ui: Control = menu.settings
+	await capture("game-settings")
 	ui.form.get_node("ui_scale").stepped.emit(-1)
 	await key(KEY_ESCAPE)
 	check(menu.visible and not menu.settings and settings.has_focus() and prefs.values.ui_scale == 125, "Esc saved draft")
 	settings.pressed.emit()
 	ui = menu.settings
+	var before := root.size
 	ui.form.get_node("resolution").stepped.emit(-1)
 	ui.form.get_node("Apply").pressed.emit()
 	check(ui.deadline and paused, "Missing display countdown during pause")
+	await create_timer(0.1).timeout
 	ui.deadline = Time.get_ticks_msec() - 1
-	await process_frame
-	await process_frame
+	await create_timer(0.15).timeout
 	check(not ui.deadline and ui.form.visible, "Confirmation froze while paused")
+	check(root.size == before, "The timed out preview did not restore the window size")
+	# Simulate a co-op level disappearing while the confirmation is open.
+	var interrupt := preload("res://menu/settings/settings.gd").new()
+	root.add_child(interrupt)
+	interrupt.form.get_node("resolution").stepped.emit(-1)
+	interrupt.form.get_node("Apply").pressed.emit()
+	check(interrupt.deadline > 0, "Display change did not request confirmation")
+	await create_timer(0.1).timeout
+	interrupt.free()
+	await create_timer(0.15).timeout
+	check(root.size == before, "An interrupted preview left the temporary resolution active")
 	ui.form.get_node("ui_scale").stepped.emit(-1)
 	ui.form.get_node("compact_hud").stepped.emit(1)
 	ui.form.get_node("Apply").pressed.emit()
