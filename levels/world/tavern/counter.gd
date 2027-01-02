@@ -17,6 +17,8 @@ const DARK := Color("161114f7")
 const MIDDLE := HORIZONTAL_ALIGNMENT_CENTER
 const RIGHT := HORIZONTAL_ALIGNMENT_RIGHT
 
+var venue := "The Amber Hart"
+var innkeeper := "Astrid"
 var one := Button.new()
 var rounds := Button.new()
 var collect := Button.new()
@@ -224,8 +226,8 @@ func _card() -> void:
 	draw_arc(center, 51, 0.0, TAU, 70, HONEY, 1.5, true)
 	draw_arc(center, 46, 0.0, TAU, 70, OAK, 0.8, true)
 	draw_texture_rect(HART, Rect2(982, 95, 88, 88), false)
-	Style.text(self, "The Amber Hart", 821, 221, 410, 32, PAPER, MIDDLE, TITLE)
-	Style.text(self, "Astrid    ·    Innkeeper", 821, 254, 410, 17, DIM, MIDDLE)
+	Style.text(self, venue, 821, 221, 410, 32, PAPER, MIDDLE, TITLE)
+	Style.text(self, innkeeper + "    ·    Innkeeper", 821, 254, 410, 17, DIM, MIDDLE)
 	Style.rule(self, 854, 279, 344, OAK)
 	Style.text(self, "Honeygold Ale", 854, 313, 227, 22, HONEY, HORIZONTAL_ALIGNMENT_LEFT, TITLE)
 	Style.text(self, "%d copper" % _purse, 1072, 313, 126, 16, PAPER, RIGHT)
@@ -238,7 +240,7 @@ func _card() -> void:
 func _receipt() -> void:
 	Style.panel(self, Rect2(199, 588, 882, 96), OAK, DARK)
 	draw_texture_rect(HART, Rect2(220, 605, 60, 60), false)
-	var line := "Astrid is pouring your ale"
+	var line := innkeeper + " is pouring your ale"
 	if _ready_to_take:
 		line = "Your ale is on the bar" if not collect.disabled else "Move closer to your ale"
 	Style.text(self, line, 302, 619, 428, 22, HONEY, HORIZONTAL_ALIGNMENT_LEFT, TITLE)

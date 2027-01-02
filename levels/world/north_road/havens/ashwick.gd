@@ -59,7 +59,8 @@ static func _square(q: Quarter) -> void:
 	B.cart(q, 4.92, -20.86, 157)
 	for s: int in [-1, 1]:
 		var north := q.rng.randf() < 0.5
-		B.lot(q, B.RUIN if north else B.TENEMENT, s*10.48, -26.91, -90*s)
+		if s > 0: # The opposite lot is reserved for the tavern.
+			B.lot(q, B.RUIN if north else B.TENEMENT, s*10.48, -26.91, -90*s)
 		B.lot(q, B.GUILD if north else B.RUIN, s*10.54, 25.71, -90*s)
 		B.lot(q, B.OAK, s*6.37, 31.7, 0)
 		B.cargo(q, B.HEAP, s*5.73, 22.72, -90*s)

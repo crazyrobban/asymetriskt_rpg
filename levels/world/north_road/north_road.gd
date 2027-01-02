@@ -27,6 +27,7 @@ var stream: Stream
 var _plants := Landscape.Vegetation.Library.new()
 var sanctuary := ""
 var tavern: Inn
+var inns: Dictionary[String, Inn] = {}
 var party_index := -1
 var plan: Route
 var current_zone := -1
@@ -107,7 +108,11 @@ func generate(value: int) -> void:
 			add_child(_preview)
 	if stream:
 		stream.free()
-		tavern.free()
+		# Free the service while every seat and venue is still accessible.
+		tavern.service.free()
+		for place in inns.values():
+			place.free()
+		inns.clear()
 	await super(value)
 	# ENet may cancel the level just before this frame's await resumes.
 	# The lobby has already released its party and queued us for deletion.
@@ -159,8 +164,10 @@ func _build(value: int) -> void:
 	_drift = 0.0
 	_synced = false
 	_crows.clear()
-	tavern = Inn.new(plan)
-	add_child(tavern)
+	for town: String in Inn.PLOTS:
+		inns[town] = Inn.new(plan, town)
+		add_child(inns[town])
+	tavern = inns.highhaven
 	_start_position()
 	stream = Stream.new()
 	stream.name = "Streaming"
@@ -170,8 +177,21 @@ func _build(value: int) -> void:
 	if is_queued_for_deletion():
 		return
 	tavern.open_for_business(self)
-	_weather_at(0.0, spawn.origin.z, tavern.shelter(spawn.origin))
+	for place in inns.values():
+		place.service = tavern.service
+		if place.room and place != tavern and place.to_local(spawn.origin).length_squared() < 47.0 * 47.0:
+			place._populate()
+	_weather_at(0.0, spawn.origin.z, inn_at(spawn.origin).shelter(spawn.origin))
 	_update_area(spawn.origin, true)
+
+
+# The host can validate interactions even when its own terrain strip is unloaded.
+func inn_at(point: Vector3) -> Inn:
+	var nearest := tavern
+	for place in inns.values():
+		if absf(point.z - place.position.z) < absf(point.z - nearest.position.z):
+			nearest = place
+	return nearest
 
 
 func build_section(strip: Landscape, budget: Budget) -> Node3D:
@@ -184,6 +204,8 @@ func build_section(strip: Landscape, budget: Budget) -> Node3D:
 	var districts: Array[Quarter] = []
 	if Route.ZONES[index].type == "Sanctuary":
 		districts = await populate(zone, plan, index, budget)
+		if zone.name != &"highhaven":
+			inns[String(zone.name)].furnish(zone)
 	await budget.pause()
 	await strip.build(zone, $RiverReflection, _plants, _grass, budget)
 	if index == Route.zone_at(plan.cave.entrance.z):
@@ -294,7 +316,7 @@ func _process(delta: float) -> void:
 	var adjustment := clampf(_drift, -delta * 0.12, delta * 0.12)
 	_drift -= adjustment
 	street_time += delta + adjustment
-	var indoors := tavern.shelter(p)
+	var indoors := inn_at(p).shelter(p)
 	var guests := PackedVector3Array()
 	if party_seed:
 		for guest: Node3D in get_tree().get_nodes_in_group("tavern_guests"):

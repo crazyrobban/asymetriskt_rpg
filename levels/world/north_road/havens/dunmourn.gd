@@ -59,10 +59,12 @@ static func _parish(q: Quarter) -> void:
 	for s: int in [-1, 1]:
 		var north := q.rng.randf() > 0.62
 		B.lot(q, B.GUILD if north else B.RUIN, 10.51, 26.41*s, -90)
-		B.lot(q, B.TENEMENT if north else B.RUIN, -11.27, 24.7*s, 90)
+		if s > 0: # The opposite lot is reserved for the tavern.
+			B.lot(q, B.TENEMENT if north else B.RUIN, -11.27, 24.7*s, 90)
 		B.lot(q, B.TENEMENT, 12.32, 15.26*s, -90)
 		B.cargo(q, B.HEAP, 6.13, s*26.97, 84)
-		B.cargo(q, B.HEAP, -5.89, s*22.87, 67)
+		if s > 0:
+			B.cargo(q, B.HEAP, -5.89, s*22.87, 67)
 		for j in [-1, 1]:
 			var x := 23.61*s + q.rng.randf_range(-0.88, 0.85)
 			var model := B.RUIN if q.rng.randf() < 0.64 else B.GUILD
@@ -82,7 +84,7 @@ static func _parish(q: Quarter) -> void:
 	Care.seat(q, -6.31, 0.006, -93, true)
 	Care.seat(q, -6.97, -9.01, -73)
 	q.errand(&"limp", [Vector2(-3.13, -22.74), Vector2(-3.13, -6.28)], 0.724, 5.84)
-	q.station(&"guard", -4.54, -26.91, -109)
+	q.station(&"guard", -3.8, -23.1, -109)
 	q.station(&"guard", 5.32, 22.51, 114)
 	q.station(&"guard", 12.98, 1.41, 88)
 	q.errand(&"patrol", [Vector2(1.86, 34.18),Vector2(1.78,-33.5)], 1.21, 3.91)

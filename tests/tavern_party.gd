@@ -102,6 +102,15 @@ func check_world() -> void:
 			or (not session.hosting and lobby.companions[1].position.distance_to(inn.arrival(0)) < 0.56):
 		fail("Remote sale or coupled input")
 		return
+	await _place(Vector3(0, 0, 6.56))
+	if not await sync_pose("at the doors"):
+		return
+	if mine == buyer:
+		press(KEY_F)
+	await create_timer(1.35).timeout
+	if inn._opening != 1.0 or tab.doors.get("highhaven", 0) != 1:
+		fail("Guest door did not open for everyone")
+		return
 	await _place(Vector3(-1.91, 0, 2.1))
 	if not await sync_pose("race"):
 		return
@@ -230,7 +239,7 @@ func check_world() -> void:
 		return
 	while not tab.mugs.is_empty():
 		await process_frame
-	if not service.glasses.is_empty() or not player.seated:
+	if not service.glasses.is_empty() or not player.seated or get_nodes_in_group("empty_tankards").size() != count:
 		fail("Unfinished mug or unexpected stand")
 		return
 	if not await sync_pose("empty"):

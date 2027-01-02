@@ -6,10 +6,18 @@ render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
 // cloth weight. Packed finish numbers match tools/market/mesh and tavern/craft.
 uniform sampler2D fibres : repeat_enable, filter_linear_mipmap;
 uniform sampler2D patina : repeat_enable, filter_linear_mipmap;
+// Shared tankards stay full. Each player gets a private fill value.
+uniform float drained : hint_range(0., 1.) = 0.;
+varying float stein_height;
 uniform vec2 lift = vec2(0.);
 uniform vec2 sway = vec2(0.);
 
 void vertex() {
+	stein_height = VERTEX.y;
+	if (int(round(COLOR.a*255.)) == 26 && drained > 0.) {
+		VERTEX.xz *= 1. - smoothstep(.60,1.,drained);
+		VERTEX.y = mix(VERTEX.y,.029,drained);
+	}
 	float w = UV2.y;
 	if (abs(w) > 0.0001) {
 		float side = step(0., w);
@@ -149,6 +157,9 @@ void fragment() {
 		}
 		glow = hue*(.79+.1*wash)+vec3(1.,.84,.5)*sparkle*.44*(1.-smoothstep(.0008,.003,width));
 		glow += vec3(1.,.94,.83)*(.68*reflection+.26*edge);
+		float empty = smoothstep(.0,.006,stein_height - mix(.196,.014,drained));
+		glow = mix(glow, vec3(.24,.22,.17)*(.21*edge+.7*reflection),empty);
+		dye = mix(dye,vec3(.18,.16,.13),empty);
 		bright = .44;
 		rough = .195;
 		spec = .73;

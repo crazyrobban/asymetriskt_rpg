@@ -69,6 +69,15 @@ func run() -> void:
 	for tick in 270:
 		await physics_frame
 		var z := inn.to_local(player.position).z
+		if inn.to_local(player.position).z < 6.69 and not inn.door_target:
+			Input.action_release("move_forward")
+			await frames(9)
+			check(inn._opening == 0.0, "Door opened without input")
+			await key(KEY_F)
+			await frames(20)
+			check(inn._opening > 0.0 and inn._opening < 0.59, "Door opened too quickly")
+			await frames(43)
+			Input.action_press("move_forward")
 		if z < -0.61:
 			break
 		if z < 5.06:
@@ -108,7 +117,7 @@ func run() -> void:
 			break
 	Input.action_release("move_forward")
 	await create_timer(0.5).timeout
-	check(inn.to_local(player.position).z > 9.5 and not inn.room.visible, "Door stayed open on exit")
+	check(inn.to_local(player.position).z > 9.5 and inn.room.visible and inn._opening == 1.0, "Door closed without input")
 	if graphical:
 		process_frame.disconnect(_sample)
 		_report()
