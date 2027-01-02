@@ -40,10 +40,11 @@ func apply(forecast: Forecast, enclosed: bool) -> void:
 	# A roof over a character only shelters that part of the street.
 	# Fully enclosed interiors and caves have their own presentation.
 	drops.visible = forecast.rain > Forecast.THRESHOLD and not enclosed
-	if drops.visible:
+	if not enclosed and (drops.visible or forecast.wetness > 0.0):
 		var camera := drops.get_viewport().get_camera_3d()
 		if camera:
 			cover.update(camera, _material)
+	if drops.visible:
 		_material.set_shader_parameter("strength", forecast.rain)
 	# Smooth the threshold at doorways and stop the mixer when dry.
 	var level := forecast.rain * (0.12 if enclosed else 0.58 if forecast.sheltered else 1.0)
@@ -63,6 +64,7 @@ func apply(forecast: Forecast, enclosed: bool) -> void:
 		if ground.get_world_3d() != drops.get_world_3d():
 			continue
 		var shader := ground.material_override as ShaderMaterial
+		cover.apply_ground(shader)
 		if shader.get_shader_parameter("rain") != forecast.rain:
 			shader.set_shader_parameter("rain", forecast.rain)
 		if shader.get_shader_parameter("wetness") != forecast.wetness:

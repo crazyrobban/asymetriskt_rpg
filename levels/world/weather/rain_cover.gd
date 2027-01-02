@@ -27,6 +27,19 @@ func reset() -> void:
 	_altitude = INF
 
 
+func apply_ground(material: ShaderMaterial) -> void:
+	# Roads stream in independently of the storm. Reuse the same image as
+	# the streaks, with linear sampling to soften the drip line on stone.
+	if not is_finite(_altitude):
+		return
+	if material.get_shader_parameter("roof_map") != _map:
+		material.set_shader_parameter("roof_map", _map)
+		material.set_shader_parameter("roof_span", SPAN)
+	var offset := Vector2(corner) * CELL
+	if material.get_shader_parameter("roof_corner") != offset:
+		material.set_shader_parameter("roof_corner", offset)
+
+
 func update(camera: Camera3D, material: ShaderMaterial) -> void:
 	var eye := camera.get_camera_transform().origin
 	var origin := Vector2i((Vector2(eye.x, eye.z) / CELL).floor()) - Vector2i.ONE * (SIDE / 2)

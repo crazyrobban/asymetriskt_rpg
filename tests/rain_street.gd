@@ -26,6 +26,11 @@ func shelter(label: String, point: Vector3, direction: Vector3) -> void:
 			label + " stopped the storm or left the character exposed")
 	check(roof_at(point) > point.y + 2.0, label + " missing cover directly overhead")
 	check(roof_at(outside) < point.y + 1.75, label + " blocked the rain outside")
+	var ground := get_first_node_in_group(&"weather_ground") as MeshInstance3D
+	var mat := ground.material_override as ShaderMaterial
+	check(mat.get_shader_parameter(&"roof_map") == road.shower.cover._map and
+			mat.get_shader_parameter(&"roof_corner") == Vector2(road.shower.cover.corner) * road.shower.cover.CELL,
+			label + " puddles do not use the rain mask")
 	await capture(label, point + Vector3.UP * 1.65, outside + Vector3.UP * 1.54)
 
 

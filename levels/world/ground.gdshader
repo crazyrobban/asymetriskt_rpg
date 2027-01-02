@@ -11,6 +11,9 @@ uniform float route_length = 0.0;
 #include "weather/ripples.gdshaderinc"
 uniform float rain = 0.0;
 uniform float wetness = 0.0;
+uniform sampler2D roof_map : filter_linear, repeat_disable;
+uniform vec2 roof_corner;
+uniform float roof_span = 0.;
 uniform bool distant_grass = false;
 uniform sampler2D grain : filter_linear_mipmap, repeat_enable;
 uniform vec2 northern_borders;
@@ -175,15 +178,24 @@ void fragment() {
 	float rings = 0.;
 	float film = max(wetness, rain*.6) * (1.-snow) * smoothstep(.5,.91,n.y);
 	if (film > .001) {
+		// Share the streaks' roof heights. Water can wick under an eave,
+		// but rain cannot land on flagstones under a covered passage.
+		float open_sky = 1.;
+		if (roof_span > 0. && length(VERTEX) < 11.5) {
+			vec2 cell = (pos.xz - roof_corner) / roof_span;
+			float cover = textureLod(roof_map, cell, 0.).r - pos.y;
+			open_sky -= smoothstep(.63, 1.65, cover) * (1. - smoothstep(8., 11.5, length(VERTEX)));
+			film *= mix(.13, 1., open_sky);
+		}
 		float low = noise_at(pos.xz * .19) + .29*fleck + .12*grit + .09*rut - .03*relief;
 		float level_weight = smoothstep(.967,.997,n.y) * (1. - cliff) * (1. - bank);
 		float paving_or_road = max(track,smoothstep(.15,.55,-UV2.y));
 		float edge = .48 - .36*wetness + .07*(1.-paving_or_road);
 		pool = level_weight * smoothstep(edge-.025,edge+.014,low) * smoothstep(.04,.46,wetness);
-		pool *= mix(.5,1.,paving_or_road);
+		pool *= mix(.5,1.,paving_or_road) * open_sky;
 		float near_eye = 1. - smoothstep(7.,20.,length(VERTEX));
 		if (near_eye > 0. && rain > 0.) {
-			rings = rain * near_eye * (raindrop(pos.xz * 1.77) + .67*raindrop(pos.zx * 2.45 + 6.1));
+			rings = rain * open_sky * near_eye * (raindrop(pos.xz * 1.77) + .67*raindrop(pos.zx * 2.45 + 6.1));
 		}
 		height = mix(height, .0006 * grit, pool) + .006 * rings * max(puddle,pool);
 	}
