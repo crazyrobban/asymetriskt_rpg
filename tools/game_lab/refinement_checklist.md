@@ -50,7 +50,7 @@ Use these seven checks for each editor. Record the tested owner, example, suppor
 6. **Technical acceptance.** Check shared calculations, identity, links, save and reload, isolated publication, cancellation and repeated visits. Check rendered controls at the supported size, keyboard access, error logs and shutdown. Treat unexpected warnings and errors as failures.
 7. **Safeguards.** Remove unnecessary decisions by providing explained defaults. Reuse shared controls while keeping each specialist editor independently maintainable. Start with the simplest workflow that serves the task. Before adding a separate creation process, identify a concrete example the current workflow handles poorly.
 
-Record **Editor complete** for verified authoring and supported calculations. Record **Gameplay integration complete** only after testing the responsible gameplay consumers with live inputs.
+For each editor migrated to the shared workspace, include the [retirement checks](#retiring-replaced-editors-and-workspaces) in technical acceptance. Record **Editor complete** for verified authoring and supported calculations. Record **Gameplay integration complete** only after testing the responsible gameplay consumers with live inputs.
 
 ### Shared design notes
 
@@ -73,6 +73,22 @@ Finish one editor at a time. Use the [usability check](#usability-check-for-ever
 - [ ] Armour
 - [ ] Accessories
 - [ ] Skills
+- [ ] Complete the [dedicated cleanup and baseline review](#retiring-replaced-editors-and-workspaces) after the editor migrations.
+
+### Retiring replaced editors and workspaces
+
+**During each migration**
+
+- [ ] Establish the shared workspace first. Track migration separately from earlier authoring checks, including for Modifiers and Conditions. Keep each existing editor available until its replacement covers the required workflows.
+- [ ] Map every way to reach the old editor. Verify creation, editing, local and shared uses, direct links and returning to an unfinished parent draft. For example, open a condition from the Library and from Frostbite’s Requirements. Check that both paths reach the intended editor with the correct scope.
+- [ ] Trace dependencies before removing code. Preserve shared calculations, validation, gameplay consumers, saved definitions, UUIDs and published data. Move any still-needed functionality out of the old interface first.
+- [ ] Run regression checks before and after each significant removal. Remove obsolete routes and code used only by the retired editor. Update tests, screenshots and documentation. Record any remaining dependency and what must migrate before it can be removed.
+
+**After the editor pipeline**
+
+- [ ] Create a dedicated cleanup branch from the latest integrated Game Lab work. Review remaining legacy workspaces, duplicate controls and logic, temporary compatibility paths and unused scripts, scenes and resources. Verify remaining callers and data dependencies before removal.
+- [ ] Exercise the full Library, editor transitions, save and reload, isolated publication and Playtest. Run the Game Lab, game data and smoke suites. Compare against the pre-cleanup results and check for missing resources, broken links, errors and warnings.
+- [ ] Record the verified baseline commit, test results and any retained compatibility requirements in the session handover. Use Git history to revisit retired implementations.
 
 ### Resources — future editor discussion
 
