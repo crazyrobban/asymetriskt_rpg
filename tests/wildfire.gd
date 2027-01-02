@@ -56,14 +56,15 @@ func run() -> void:
 	await check_furrows()
 	await visit()
 	await check_field()
-	await check_wood()
-	await check_revisit()
-	await check_defeat()
+	if not failed:
+		await check_wood()
+		await check_revisit()
+		await check_defeat()
 	road.queue_free()
 	await process_frame
 	await preload("res://tests/audio_cleanup.gd").drain(self)
 	if not failed:
-		print("PASS: firebolt, wheat spread, contact damage, Enflamed, water, bushes, trees and streamed husks")
+		print("PASS: close aim, firebolt, wheat spread, contact damage, Enflamed, water, bushes, trees and streamed husks")
 	quit(1 if failed else 0)
 
 
@@ -117,6 +118,23 @@ func check_crop_colour() -> void:
 	check(gold > 125, "Healthy wheat lost its gold colour (%d pixels)" % gold)
 
 
+func check_close_aim() -> void:
+	# Several stalks can surround the crystal on release. The camera may
+	# already be looking through one beside the tip, at the same depth.
+	var eye := root.get_camera_3d()
+	var forward := eye.project_ray_normal(root.get_visible_rect().get_center())
+	for x in [-0.5, 0.22, 0.46]:
+		for y in [0.83, 0.95, 1.08, 1.22]:
+			for z in [-1.76, -2.05, -2.34]:
+				var tip := player.global_position + Vector3(x, y, z)
+				var aim: Vector3 = player.firebolts._aim(player, tip)
+				var angle := rad_to_deg(aim.angle_to(forward))
+				check(aim.is_normalized() and angle <= 30.01, "Point-blank shot turned %.2f degrees" % angle)
+				check(not fire.trace(tip, tip + aim * 5.3).is_empty(), "Shot missed nearby wheat")
+				if failed:
+					return
+
+
 func check_field() -> void:
 	var field := first_field(road)
 	await Visit.at(road, firing_point(field))
@@ -124,10 +142,12 @@ func check_field() -> void:
 	aim_at_field(player)
 	await frames(24)
 	await check_crop_colour()
+	check_close_aim()
 	check(fire.fuel.plants.size() > 400, "Empty field")
 	check(fire.roots.is_empty() and not fire.blaze.visible, "Fires before casting")
 	await shoot()
-	check(player.mana == Magic.MAXIMUM - Staff.COST and fire.roots.size() == 1, "Failed to light wheat")
+	check(player.mana == Magic.MAXIMUM - Staff.COST, "No release, window focused %s" % player._window_focused)
+	check(fire.roots.size() == 1, "Expected one wheat ignition, got %d" % fire.roots.size())
 	if fire.roots.is_empty():
 		return
 	var source: Vector2i = fire.roots.keys()[0]

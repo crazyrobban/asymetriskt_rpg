@@ -40,7 +40,8 @@ func run() -> void:
 
 func check_catalog(path: String) -> void:
 	var kit := Gear.new({})
-	check(kit.cells.size() == 59 and Gear.RELIC_ITEMS.size() == 15, "Incorrect starting inventory")
+	check(kit.cells.size() == Gear.STARTER_COUNT and Gear.RELIC_ITEMS.size() == 15, "Incorrect starting inventory")
+	check(kit.cells.has("Staff") and kit.cells.has("FireboltStaff"), "Missing a starter staff")
 	for piece: String in Gear.RELIC_ITEMS:
 		check(not kit.owns(piece) and not kit.cells.has(piece), "Free " + piece)
 		check(not kit.toggle(piece) and not kit.drop(piece, Vector3.ZERO, 0), "Could use missing " + piece)

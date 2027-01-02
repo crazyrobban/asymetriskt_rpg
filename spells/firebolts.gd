@@ -7,6 +7,7 @@ const Staff := preload("res://spells/firebolt_staff.gd")
 const Bolt := preload("res://spells/firebolt.gd")
 const Mana := preload("res://spells/mana.gd")
 const CHEST := Vector3.UP * 1.13
+const AIM_LIMIT := deg_to_rad(30.0)
 var lobby: Node
 var wildfire: Node
 var _last_cast := {}
@@ -39,14 +40,15 @@ func _aim(player: CharacterBody3D, muzzle: Vector3) -> Vector3:
 	var query := PhysicsRayQueryParameters3D.create(origin, far, 1, [player.get_rid()])
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
 	var point: Vector3 = hit.get("position", far)
-	if is_instance_valid(wildfire):
-		# The camera and the staff are several metres apart. Account for
-		# soft foliage in the reticle without targeting plants behind us.
-		var eye := origin + forward * maxf(0.0, forward.dot(muzzle - origin))
-		if forward.dot(point - eye) > 0.0:
-			point = wildfire.trace(eye, point).get("contact", point)
-	if (point - muzzle).dot(forward) < 0.0:
-		return forward
+	# A stem next to the crystal can sit on the camera ray at zero depth
+	# from the muzzle. Converge on the reticle further ahead in that case.
+	# The actual bolt still checks every centimetre from the staff onward.
+	var aligned := origin + forward * forward.dot(muzzle - origin)
+	var near := aligned + forward * maxf(1.0, muzzle.distance_to(aligned) / tan(AIM_LIMIT))
+	if forward.dot(point - near) <= 0.0:
+		point = near
+	elif is_instance_valid(wildfire):
+		point = wildfire.trace(near, point).get("contact", point)
 	return muzzle.direction_to(point)
 
 
