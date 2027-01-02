@@ -4,7 +4,7 @@ Keep future Game Lab ideas here in English. For a proposal that spans the editor
 
 - [Designer profiles](#designer-profiles) · [Publication history](#publication-history) · [Replacement suggestions](#automatic-replacement-suggestions) · [Custom resource categories](#custom-resource-categories)
 - [Itemization](#itemization) · [Weapon materials](#materials-by-weapon-part) · [Material cost and item value](#material-cost-and-item-value) · [Craftsmanship](#craftsmanship) · [Rarity blueprints](#rarity-blueprints)
-- [Workspace](#workspace) · [Crash recovery](#automatic-crash-recovery) · [Restore a workspace](#restore-a-previous-workspace) · [Library search and favourites](#library-search-and-favourites) · [Model inspection](#interactive-model-inspection) · [Icon generation](#generate-an-icon-from-a-model) · [Nested editors](#nested-editors) · [Shared definitions](#shared-definitions) · [Hierarchical tags](#hierarchical-tags) · [Stat details](#expandable-stat-details) · [Behaviour overrides](#non-numerical-properties-and-behaviour-overrides) · [Multiple stacking groups](#simultaneous-membership-in-multiple-stacking-groups) · [Stack ownership](#stack-ownership-and-source-limits) · [Value change triggers](#value-change-triggers) · [Runesmith playtest](#runesmith-playtest) · [Inheritance](#inheritance) · [Animation library](#animation-library)
+- [Workspace](#workspace) · [Advanced undo history](#advanced-undo-history) · [Crash recovery](#automatic-crash-recovery) · [Restore a workspace](#restore-a-previous-workspace) · [Library search and favourites](#library-search-and-favourites) · [Model inspection](#interactive-model-inspection) · [Icon generation](#generate-an-icon-from-a-model) · [Nested editors](#nested-editors) · [Shared definitions](#shared-definitions) · [Hierarchical tags](#hierarchical-tags) · [Stat details](#expandable-stat-details) · [Behaviour overrides](#non-numerical-properties-and-behaviour-overrides) · [Multiple stacking groups](#simultaneous-membership-in-multiple-stacking-groups) · [Stack ownership](#stack-ownership-and-source-limits) · [Value change triggers](#value-change-triggers) · [Runesmith playtest](#runesmith-playtest) · [Inheritance](#inheritance) · [Animation library](#animation-library)
 - [Playtest](#playtest) · [NPCs](#npc-behaviour) · [Equipment and progression](#equipment-and-progression) · [Combat](#combat) · [Incoming effects from allies](#incoming-effects-from-allies)
 - [Movement](#movement) · [Turning](#control-profiles-and-turning) · [Terrain](#terrain) · [Jumping](#sprinting-and-jumping) · [Swimming and climbing](#swimming-and-climbing)
 - [Stealth](#stealth-and-detection) · [Collisions](#collisions-and-pushing) · [Assistance](#movement-assistance) · [Network](#network) · [First movement trial](#first-movement-trial)
@@ -47,6 +47,12 @@ Build on Combat Lab so a designer can create, inspect and try weapons, skills an
 | Playtest | Move freely, attack a dummy, spar with the knight or test an NPC group. Adjust speed, damage or stamina temporarily. |
 
 Return to the same selection and control after testing. Keep published values, editable drafts and temporary experiments separate. Offer undo, redo, discard and saved experiment profiles. Half speed and unlimited stamina belong to the test. Publishing takes an explicit decision.
+
+### Advanced undo history
+
+If basic undo, cancel and reset prove insufficient, explore a timeline for each definition. Show changes in plain language, mark the last save and let designers compare two points before restoring an earlier state. Restoring a state would change the open draft only. Saving and publishing remain explicit choices.
+
+Try adding 4–10 frost damage to Frostbite, editing the shared Frost Affinity trait, then returning to Frostbite. Could the designer undo the entire damage addition in one step and redo it without changing Frost Affinity? Compare this with undoing one field while the local modifier is still open. Keep navigation, filters and temporary examples out of the history.
 
 ### Automatic crash recovery
 
