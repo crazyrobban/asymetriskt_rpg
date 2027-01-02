@@ -55,6 +55,8 @@ Follow the [interface principles](tools/game_lab/README.md#designer-control) and
 
 ### Game Data Library
 
+Apply the [two inheritance rules](tools/game_lab/README.md#inheritance-across-game-lab) across Game Lab. Single values inherit or use a local override. Collections keep inherited entries read-only and support disabling, re-enabling and adding independent local entries. Show the source, effective result and consequences of restoring inheritance. A pool of available skills is a collection. The skill assigned to one slot is a single value.
+
 Register each category once in the [Library catalogue](tools/game_lab/library_catalog.gd). Use the [shared navigation](tools/game_lab/library_navigation.gd) for browsing, filtering, pins and draft protection. Keep specialised forms and validation in their editors. Use an adapter for an embedded editor. Changing where a category appears must preserve saved kinds, UUIDs, references and publication behaviour.
 
 Follow the [navigation checks](tools/game_lab/refinement_checklist.md#navigation-panels-across-game-lab). A category opens guidance and any applicable list. Wait for the designer to choose an entry. Keep examples read-only and distinguish editor support from gameplay support even when development labels are hidden. Test through the actual Library, including a pending edit, direct links and the return path. Use isolated data.

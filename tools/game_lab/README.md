@@ -108,6 +108,21 @@ Try linking a trait on Great Axe, then adding another in **Frostbite → Traits*
 
 The [inheritance model](../../game_data/inheritance.gd) supports selected grants, individual sources, numeric entry overrides and conflict checks. The [change inventory](inheritance_changes.gd) supports selective resets. In Traits, switch between inheriting all traits and keeping selected ones. Disabled grants can be restored individually.
 
+### Inheritance across Game Lab
+
+Choose the editing behaviour by asking how many values can occupy this particular field.
+
+| What the designer is editing | Rule | Example |
+| --- | --- | --- |
+| One value | Inherit from the source or override locally. Restore inheritance for this field alone. | Frostbite's base damage or the skill assigned to its thrust slot |
+| A collection | Keep inherited entries read-only. Disable or re-enable a grant locally without editing its source. Add independent local entries. | Available skills, traits, modifiers and effects |
+
+Show where each value comes from, what changed locally and the effective result. Before restoring inheritance, show what the current source would give. Changing Frostbite must leave Great Axes and other weapons alone. Re-enabling a grant keeps local entries, subject to the normal combination rules.
+
+For example, if Great Axes changes from 100 to 117, an inheriting Frostbite follows it to 117. A local base damage override of 100 keeps the weapon at 100. Clearly distinguish an unsaved override in an open draft from one saved on the weapon. In the Calculation panel, explain the difference and show how restoring inheritance would change the total after modifiers. A pin keeps the selected weapon in view while the designer edits its source.
+
+These are design rules for editor reviews. The current Calculation panel still labels the two results **Last saved** and **Current weapon**. It does not yet explain the cause of the difference.
+
 ### Inherited modifiers and traits
 
 Edit an entry where it is owned. On a weapon that inherits a modifier or trait from its type or material, show the source and keep the entry read-only. Offer **Disable** and **Re-enable** per source. Keep disabled entries in a collapsed list with a count. Re-enabling uses the source’s current settings. The weapon keeps its type throughout.

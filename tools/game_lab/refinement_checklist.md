@@ -58,6 +58,13 @@ For each editor migrated to the shared workspace, include the [retirement checks
 - [ ] Keep notes with their owner. Verify that editing a local note leaves shared definitions unchanged. Keep unfinished notes across compact and expanded views. Test Cancel, Confirm, Save and reopen. A blank note never blocks creation.
 - [ ] Change a rule and check that its generated summary updates while the custom name and note stay intact. Verify that changing a note alone has no effect on evaluation or player-facing text. Keep design notes separate from outstanding work flags.
 
+## Inheritance checks for every editor
+
+- [ ] Apply the [two inheritance rules](README.md#inheritance-across-game-lab) to each field. Check a single slot assignment separately from its available skill pool.
+- [ ] Show the source, local change, effective result and preview of restoring inheritance. Check that selective reset leaves unrelated edits intact.
+- [ ] Disable and re-enable one inherited grant after adding a local one. Verify that both entries retain their own identities and that re-enabling uses the current source.
+- [ ] Pin Frostbite, change Great Axes from 100 to 117 and save the type. Test inheritance, an unrelated unfinished edit, an unsaved override and a saved override. Explain which value changed and why. Separate damage by type from the saved versus draft comparison.
+
 ## RPG-244 shared workspace
 
 Use the [18 safeguards and three additional checks](shared_workspace.md#implementation-and-safeguards) for every migration. Repeat the [workspace test](../../tests/game_lab_workspace.gd) through Game Data with a private library.
