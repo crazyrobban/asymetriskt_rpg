@@ -201,7 +201,10 @@ void fragment() {
 	vec3 reflection = vec3(.38,.51,.63) * (.68 + .32 * glint + .18*patch);
 	ground = mix(ground * (1.-pool*.25), reflection, pool*(.29+.57*glint));
 	ground += vec3(.24,.31,.36) * rings * (.11 + .89*puddle);
+	// Merge subpixel highlights into the wet road as its texture minifies.
+	float far_wet = smoothstep(9., 43., length(VERTEX)) * max(film, puddle);
+	ground = max(ground, vec3(0.));
 	ALBEDO = OUTPUT_IS_SRGB ? ground : pow(ground, vec3(2.2));
-	ROUGHNESS = max(.13,.966-.52*bank*wet-.12*snow-.73*puddle-.47*film);
-	SPECULAR = .33 + .23*film + .21*puddle;
+	ROUGHNESS = max(.21 + .37*far_wet, .966-.52*bank*wet-.12*snow-.73*puddle-.47*film);
+	SPECULAR = (.33 + .23*film + .21*puddle) * (1. - .57*far_wet);
 }

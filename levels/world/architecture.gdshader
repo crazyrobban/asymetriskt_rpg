@@ -160,6 +160,8 @@ void fragment() {
 	float detail = 1.0 - smoothstep(13.0, 49.0, -VERTEX.z);
 	NORMAL = relief_normal(VERTEX, NORMAL, relief * detail);
 	ALBEDO = OUTPUT_IS_SRGB ? base : pow(max(base, vec3(0.0)), vec3(2.2));
+	// Lamp panes should recede with the masonry in haze.
+	glow = max(glow, vec3(0.)) * (1. - .81 * smoothstep(24., 86., length(VERTEX)));
 	EMISSION = OUTPUT_IS_SRGB ? glow : pow(glow, vec3(2.2));
 	ROUGHNESS = matte;
 }
