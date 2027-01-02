@@ -6,9 +6,8 @@ signal attack_started(weapon_id: int, move: int, origin: Vector3, left: bool)
 const Stasis := preload("res://spells/stasis.gd")
 const Door := preload("res://spells/dimension_door.gd")
 const MAX_HEALTH := 100
-const MAX_MANA := 100
-const MANA_RECOVERY := 5.0
-const MANA_DELAY := 2.0
+const Mana := preload("res://spells/mana.gd")
+const MAX_MANA := Mana.MAXIMUM
 const ORDINARY_BLOCK := 50
 # Scale launch speed and gravity together to preserve the Rogue's reach.
 const JUMP_RATE := 1.32
@@ -57,15 +56,15 @@ var _view_y := 0.0
 var health := MAX_HEALTH
 var stasis: Stasis
 var door: Door
-var _mana_spent := 0.0
-var _mana_recovered := 0.0
-var _mana_delay := 0.0
+var magic := Mana.new()
 var in_door := false
 var focusing: bool:
 	get: return door != null and (door.channeling or stasis.channeling)
 var spell_ready: bool:
 	get: return door != null and (door.armed or stasis.armed)
-var mana := MAX_MANA
+var mana: int:
+	get: return magic.current
+	set(value): magic.current = clampi(value, 0, MAX_MANA)
 var gear: Gear
 var in_rain := false
 var soaked: bool:
@@ -175,27 +174,14 @@ func cancel_spell() -> void:
 
 
 func _advance_spells(delta: float) -> void:
-	# Both channels draw from one pool. Switching spells preserves fractional
-	# costs and never lets one spell regenerate mana while the other drains it.
 	door.advance(self)
 	stasis.advance()
 	if focusing:
-		_mana_delay = MANA_DELAY
-		_mana_recovered = 0.0
-		_mana_spent += delta * (Stasis.DRAIN if stasis.channeling else Door.DRAIN)
-		var cost := floori(_mana_spent + 0.000001)
-		_mana_spent -= cost
-		mana = maxi(0, mana - cost)
+		magic.channel(delta, Stasis.DRAIN if stasis.channeling else Door.DRAIN)
 		if mana == 0:
 			cancel_spell()
-		return
-	_mana_delay = maxf(0.0, _mana_delay - delta)
-	if _mana_delay == 0.0 and mana < MAX_MANA:
-		_mana_recovered += delta * MANA_RECOVERY
-		mana = mini(MAX_MANA, mana + floori(_mana_recovered))
-		_mana_recovered = fmod(_mana_recovered, 1.0)
-		if mana == MAX_MANA:
-			_mana_spent = 0.0
+	elif health > 0:
+		magic.recover(delta)
 
 
 func _window_focus_changed(focused: bool) -> void:

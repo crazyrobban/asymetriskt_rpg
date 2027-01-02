@@ -795,6 +795,7 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --headless --path . --script tests/fire_audio.gd` | Measure fire and fountain loops, distance, mute and release in real time |
 | `godot --headless --path . --fixed-fps 60 --script tests/weather.gd` | Check 40 forecasts, wet terrain, shelter, cape changes and stamina recovery |
 | `godot --headless --path . --fixed-fps 60 --script tests/rain_street.gd` | Check gate and awning cover, rain outside, puddles and clothing on near and distant residents. |
+| `godot --headless --path . --fixed-fps 60 --script tests/mana.gd` | Check recovery timing, repeated casts, interrupted channels and the HUD. |
 | `godot --headless --path . --fixed-fps 60 --script tests/river_weather.gd` | Check wading, drying, river audio, rain, underwater effects and equipment changes. |
 | `godot --headless --path . --fixed-fps 60 --script tests/churches.gd` | Walk into and out of all three churches in both orientations. |
 | `godot --path . --fixed-fps 60 --audio-driver Dummy --script tests/firelight.gd` | Check flame placement and measure the movement of the red pennant. |
