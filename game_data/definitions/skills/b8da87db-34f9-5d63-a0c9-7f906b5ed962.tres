@@ -1,0 +1,19 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {
+"animation": "908c6e45-c232-58bb-becf-d7912e7d142a",
+"cost": 0,
+"damage_scale": 0,
+"push_scale": 100,
+"stagger_scale": 100
+},
+&"internal_name": "dodge",
+"kind": "Skills",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Dodge",
+&"uuid": "b8da87db-34f9-5d63-a0c9-7f906b5ed962"
+}

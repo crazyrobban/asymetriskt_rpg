@@ -1,0 +1,13 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/definition = {
+"fields": {},
+&"internal_name": "human",
+"kind": "Races",
+"moves": {},
+"note": "",
+"parent": "",
+"title": "Human",
+&"uuid": "31faef12-e5f0-590c-9909-7c47c8bdf785"
+}
