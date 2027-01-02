@@ -50,6 +50,8 @@ Listen to the [rain](../assets/audio/road/rain.ogg) and [river](../assets/audio/
 
 ### Walk into a church
 
+Look up from just outside [Highhaven’s arch](screenshots/wildfire/church-arch.jpg). Move sideways and check the joint between the keystone and the vaulted ceiling. Walk down the aisle and turn toward the [stained glass](screenshots/wildfire/church-glass.jpg) to check all 16 panes.
+
 Walk straight through the open doors in Highhaven, Ashwick and [Dunmourn](screenshots/playtest/dunmourn-nave.jpg). Follow the runner between the pews to the altar. Turn around and walk out. Seeds 667 and 669 put the buildings on opposite sides of the street.
 
 | Ashwick entrance | Highhaven interior |
@@ -76,6 +78,7 @@ One barn starts open and one locked. Press **F** at the [lock](screenshots/playt
 
 - Hold **W** to jog. Press **V** to [walk without a popup](screenshots/walk-toggle.png). Press **C** to [sneak with the indicator visible](screenshots/sneaking.png). Return to a jog and hold **Shift** to lean into a sprint and spend eight stamina per second. Listen for softer steps as you cross grass, wood and water.
 - Tap **Space** beside a low fence as a Warrior or [Mage](screenshots/playtest/vault-mage.jpg). Both need room above the fence and a clear landing. Try again on open ground as a Rogue. Jump from a standstill and press **W + Shift** in midair. You should land in place. Sprint into the next jump and release the keys. The arc should carry you forward. Each takeoff costs 30 stamina.
+- Select **Ponytail** and use **Tailor** to choose a long cape. [Watch the rear and side views](screenshots/wildfire/cloak-and-ponytail.mp4) during a walk, jog, sprint and jump. The hem should lift over the boots. The tie stays in place as the tail swings back, then settles on landing.
 - Equip [two daggers](screenshots/playtest/paired-guard.jpg) on a Rogue. Hold block, release, then sheathe with **H**. Watch the chest and shoulders rise while the feet stay planted. A cape stirs slightly in the breeze.
 - Try both the compact and standard HUD at each [in-game UI scale](#second-playtest).
 

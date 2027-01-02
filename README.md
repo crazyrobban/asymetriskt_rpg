@@ -599,7 +599,7 @@ All three classes share one [player rig](tools/avatar/README.md). Warriors start
 
 To recreate the [Scout](docs/screenshots/female-turnaround.png), start with a Rogue, select **Female**, pick the second **Skin tone** swatch and choose **Face presets → Scout**. Compare the [front and three-quarter views](docs/screenshots/scout-portrait.png) with the [Face tab](docs/screenshots/scout-editor.png), or [watch the Scout turn, blink and smile](docs/screenshots/scout-turn.mp4).
 
-Try [Long Braid, Twin Braids, Crown Braid, Loose Waves and Ringlets](docs/screenshots/hairstyles.jpg) on the Hair tab. Hats and helmets tuck the hair away until removed. Compare [walks and hairstyles in the studio](docs/screenshots/female-walk.mp4) or [watch all three classes in the valley](docs/screenshots/female-gameplay.mp4).
+Try [Long Braid, Twin Braids, Crown Braid, Loose Waves and Ringlets](docs/screenshots/hairstyles.jpg) on the Hair tab. Hats and helmets tuck the hair away until removed. The [ponytail and long cloak](docs/screenshots/wildfire/cloak-and-ponytail.mp4) follow your stride, takeoff and landing. Compare [walks and hairstyles in the studio](docs/screenshots/female-walk.mp4) or [watch all three classes in the valley](docs/screenshots/female-gameplay.mp4).
 
 For the [full-body Veteran](docs/screenshots/veteran-body.png), start with a male Warrior, choose **Face presets → Veteran**, then set [Body](docs/screenshots/veteran-editor.png) to **190 cm**, **15% body fat** and **88% fitness**.
 
@@ -891,7 +891,8 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --headless --path . --fixed-fps 60 --script tests/vegetation.gd` | Grass contact and recovery, airborne particle visibility, batch sizes, seed replay and wind materials. Omit `--headless` to check individual placements and wind phases on the GPU. |
 | `godot --headless --path . --fixed-fps 60 --script tests/appearance.gd` | Check facial sliders, skin, blinks, expressions, hands, outfit fit and saved appearances |
 | `godot --path . --disable-render-loop --audio-driver Dummy --script tests/eyelids.gd` | Check 1,230 closed-eye views including the presets and shopkeepers, confirm both eyes reopen and check 88 hair and height combinations on the Face tab |
-| `godot --headless --path . --fixed-fps 60 --script tests/hair_motion.gd` | Check hair meshes, hat changes, braid clearance, walking, spring damping and teleport recovery |
+| `godot --headless --path . --fixed-fps 60 --script tests/hair_motion.gd` | Check hair, hats, local and remote ponytail lift, damping and teleport recovery |
+| `godot --headless --path . --fixed-fps 60 --script tests/motion_layers.gd` | Measure clearance between the long cloak, bare heels and boots at 30, 60 and 120 Hz |
 | `godot --headless --path . --script tests/characters.gd` | Four character slots, save protection and selection after restarting Godot |
 | `godot --headless --path . --script tests/lobby.gd` | Two players, character switching, masked invites, retries, host-only start, leaving and rejoining |
 | `godot --headless --path . --script tests/loading.gd -- 2` | Leave during construction, replace the guest, cancel as host and verify cleanup |

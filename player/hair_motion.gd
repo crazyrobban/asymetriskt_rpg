@@ -39,6 +39,7 @@ class Chain:
 	var velocity := Vector3.ZERO
 	var front: bool
 	var stiffness: float
+	var tail := false
 
 	func _init(rig: Skeleton3D, section: String, count: int) -> void:
 		front = section.ends_with("Curl")
@@ -62,6 +63,10 @@ class Chain:
 		# A change of head velocity kicks each chain once. Damped springs
 		# transmit the bend toward the ends with a small delay per link.
 		var kick := Vector2(impulse.x, impulse.z - 0.26 * impulse.y)
+		if tail:
+			# The high tie pivots behind the skull. As the body falls, the
+			# free end floats outward. Landing damps it against the mantle.
+			kick = Vector2(impulse.x * 1.65, impulse.z + impulse.y * 0.61)
 		var steps := ceili(delta / STEP)
 		var dt := delta / steps
 		for step in steps:
@@ -101,7 +106,11 @@ func configure(look: Dictionary, hat: bool, cape: bool, shell: Vector2) -> void:
 	_chains.clear()
 	var links: Vector3i = PROFILES.get(style, Vector3i.ZERO)
 	if links.x:
-		_chains.append(Chain.new(_rig, "Back", links.x))
+		var back := Chain.new(_rig, "Back", links.x)
+		if style == "Ponytail":
+			back.tail = true
+			back.stiffness = 12.3
+		_chains.append(back)
 	for side in ["Left", "Right"]:
 		if links.y:
 			_chains.append(Chain.new(_rig, side + "Fall", links.y))
@@ -136,7 +145,12 @@ func advance(delta: float, speed: float) -> void:
 			var velocity := (frame * anchor - _last_frame * anchor) / delta
 			var impulse := (inverse * (chain.velocity - velocity)).limit_length(2.5)
 			chain.velocity = velocity
-			chain.integrate(delta, impulse, target)
+			var rest := target
+			if chain.tail:
+				# Use actual vertical motion so that remote players, ordinary
+				# ledge drops and standing jumps all produce the same lift.
+				rest.y += minf(0.13, speed * 0.023) + 0.45 * smoothstep(0.85, 3.65, -velocity.y)
+			chain.integrate(delta, impulse, rest)
 		_pose(chain, to_body)
 	_last_frame = frame
 	_started = true

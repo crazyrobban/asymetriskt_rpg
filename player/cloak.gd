@@ -83,6 +83,7 @@ func tailor(family: int, gear: int, cloth := 0) -> void:
 		_contact.tension = 0.0
 	var treatment := Tailoring.read(cloth, "Cape")
 	var cut := Tailoring.cut(cloth)
+	_contact.long_cloak = cut == Tailoring.LONG
 	if family == _contact.family and treatment == _treatment and cut == length:
 		return
 	_contact.family = family

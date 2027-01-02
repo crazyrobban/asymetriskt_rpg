@@ -82,6 +82,7 @@ var rake := 0.1
 var tension := 0.0
 var shield := false
 var paired_daggers := false
+var long_cloak := false
 var _scenery := Obstacles.new()
 var _scabbard: Capsule
 var _head: Capsule
@@ -94,6 +95,7 @@ var _rest_inverse: Transform3D
 var _to_back: Transform3D
 var _bones := PackedInt32Array()
 var _legs: Array[Capsule] = []
+var _feet: Array[Capsule] = [Capsule.new(), Capsule.new()]
 var _arms: Array[Capsule] = []
 var _skirt: Array[Capsule] = []
 var _bind: Array[Transform3D] = []
@@ -143,9 +145,13 @@ func pose(pace := 0.0) -> void:
 		var j := 2 * side
 		var hip := _rig.get_bone_global_pose(_bones[i])
 		var knee := _rig.get_bone_global_pose(_bones[i + 1])
-		var foot := _rig.get_bone_global_pose(_bones[i + 2]).origin
+		var foot := _rig.get_bone_global_pose(_bones[i + 2])
 		_legs[j].place(hip.origin, knee.origin, _thigh + (0.047 if robe else 0.0))
-		_legs[j + 1].place(knee.origin, foot, _shin + (0.127 if robe else 0.0))
+		_legs[j + 1].place(knee.origin, foot.origin, _shin + (0.127 if robe else 0.0))
+		if long_cloak:
+			# The stacked heel sweeps well outside the ankle as the shoe
+			# rolls. Include clearance for the folds between grid points.
+			_feet[side].place(foot * Vector3(0, -0.058, 0.039), foot * Vector3(0, -0.055, -0.139), 0.113)
 		var arm := _rig.get_bone_global_pose(_bones[i + 3]).origin
 		var elbow := _rig.get_bone_global_pose(_bones[i + 4]).origin
 		var hand := _rig.get_bone_global_pose(_bones[i + 5]).origin
@@ -220,6 +226,15 @@ func resolve(p: Vector3, floor_y: float) -> Vector3:
 				p = seam.slide(p)
 		for leg in _legs:
 			p = leg.slide(p)
+		if long_cloak:
+			for shoe in _feet:
+				if p.z < shoe.end_z:
+					p.z = shoe.contact(p)
+					# Carry a sharp heel lift into neighbouring folds instead of
+					# pulling a single vertex through a whole row in one frame.
+					var gap := p - shoe.start
+					var reach := 0.139 - sqrt(1.19 * gap.x * gap.x + 0.55 * gap.y * gap.y)
+					p.z = maxf(p.z, shoe.start.z + minf(shoe.radius, reach))
 	if _scabbard and p.x < -0.04:
 		p.x = _scabbard.contact(Vector3(p.z, p.y, p.x))
 		if _head:

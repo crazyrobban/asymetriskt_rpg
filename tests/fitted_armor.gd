@@ -74,24 +74,28 @@ func run() -> void:
 	quit(1 if failed else 0)
 
 
+func cache_surface(layer: MeshInstance3D, surface := 0) -> void:
+	var name := String(layer.name)
+	if surfaces.has(name):
+		return
+	var mesh := layer.mesh as ArrayMesh
+	var arrays := mesh.surface_get_arrays(surface)
+	var shapes := mesh.surface_get_blend_shape_arrays(surface)
+	var skin: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+	var vertices := {"": arrays[Mesh.ARRAY_VERTEX]}
+	for i in shapes.size():
+		vertices[String(mesh.get_blend_shape_name(i))] = shapes[i][Mesh.ARRAY_VERTEX]
+	surfaces[name] = {"poses": vertices, "triangles": arrays[Mesh.ARRAY_INDEX],
+			"bones": arrays[Mesh.ARRAY_BONES], "weights": skin, "anchors": {}}
+	for i in range(0, skin.size(), 4):
+		var sum := skin[i] + skin[i + 1] + skin[i + 2] + skin[i + 3]
+		check(absf(sum - 1.0) < .001, "Invalid skin weights on " + name)
+
+
 func check_fit(rig: Skeleton3D, probes := PROBES) -> void:
 	for probe in probes:
 		for name in [probe[0], probe[1]]:
-			if surfaces.has(name):
-				continue
-			var layer: MeshInstance3D = rig.get_node(name)
-			var mesh := layer.mesh as ArrayMesh
-			var arrays := mesh.surface_get_arrays(0)
-			var shapes := mesh.surface_get_blend_shape_arrays(0)
-			var skin: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
-			var vertices := {"": arrays[Mesh.ARRAY_VERTEX]}
-			for i in shapes.size():
-				vertices[String(mesh.get_blend_shape_name(i))] = shapes[i][Mesh.ARRAY_VERTEX]
-			surfaces[name] = {"poses": vertices, "triangles": arrays[Mesh.ARRAY_INDEX],
-					"bones": arrays[Mesh.ARRAY_BONES], "weights": skin, "anchors": {}}
-			for i in range(0, skin.size(), 4):
-				var sum := skin[i] + skin[i + 1] + skin[i + 2] + skin[i + 3]
-				check(absf(sum - 1.0) < .001, "Invalid skin weights on " + name)
+			cache_surface(rig.get_node(name))
 	for physique in ["", "Fit", "Fat", "Soft", "Female", "Female_Fit", "Female_Fat", "Female_Soft"]:
 		for bust in (2 if physique.begins_with("Female") else 1):
 			for p in probes:
