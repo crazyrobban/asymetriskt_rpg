@@ -23,7 +23,7 @@ var _fade := 0.0
 
 
 func _ready() -> void:
-	_fire = _source("Hearth", HEARTH, Vector3(-6.43, 0.82, 0), -6.5)
+	_fire = _source("Hearth", HEARTH, Vector3(-6.43, 0.82, 0), -16.0)
 	_voices = _source("Murmur", MURMUR, Vector3(1.5, 1.31, 0.2), -15.0)
 	_hinge = _source("Hinge", HINGE, Vector3(0, 1.42, 4.77), -10.0)
 	_chair = _source("Chair", CHAIR, Vector3.ZERO, -12.0)

@@ -163,10 +163,10 @@ func _bloom(p: Vector3, n: Vector3, size: float, tint: Color) -> void:
 
 
 # Small cast hardware. The front and inner faces take the highlights.
-func ring(p: Vector3, basis: Basis, radius: float, thickness: float, tint: Color) -> void:
-	for i in 12:
-		var a := basis * Vector3.RIGHT.rotated(Vector3.BACK, i * TAU / 12)
-		var b := basis * Vector3.RIGHT.rotated(Vector3.BACK, (i + 1) * TAU / 12)
+func ring(p: Vector3, basis: Basis, radius: float, thickness: float, tint: Color, sides := 12) -> void:
+	for i in sides:
+		var a := basis * Vector3.RIGHT.rotated(Vector3.BACK, i * TAU / sides)
+		var b := basis * Vector3.RIGHT.rotated(Vector3.BACK, (i + 1) * TAU / sides)
 		var near := p + basis.z * thickness
 		var far := p - basis.z * thickness
 		var inner := radius - thickness
@@ -178,6 +178,47 @@ func ring(p: Vector3, basis: Basis, radius: float, thickness: float, tint: Color
 func finial(p: Vector3, size: float) -> void:
 	taper(p, size, size * 0.35, 1.15 * size, BRASS, 8)
 	taper(p + Vector3.UP * 1.12 * size, size * 0.45, 0, size * 3.4, BRASS, 8)
+
+
+# Collision follows both planes of a pitched roof. Keep the space underneath
+# free for doorways, tent interiors and an open barn's hayloft.
+static func roof(parent: Node3D, eaves: Vector3, half_width: float, rise: float,
+		length: float, across_z := false, thickness := 0.18) -> void:
+	var pitch := atan2(rise, half_width)
+	var slope := Vector2(half_width, rise).length()
+	for side: int in [-1, 1]:
+		var tilt := Basis(Vector3.BACK, -side * pitch)
+		var center := Vector3(side * half_width * 0.5, rise * 0.5, 0.0)
+		if across_z:
+			var turn := Basis(Vector3.UP, PI * 0.5)
+			tilt = turn * tilt
+			center = turn * center
+		center -= tilt.y * (0.5 * thickness)
+		var panel := solid(parent, eaves + center, Vector3(slope + thickness, thickness, length), "Roof")
+		panel.basis = tilt
+		panel.add_to_group(&"survey_roofs")
+		panel.set_meta(&"footstep_surface", &"wood")
+
+
+# Close the triangular space below a ridge. Use the building depth for a
+# sealed attic, or just the wall thickness for each end of an open loft.
+static func gable(parent: Node3D, base: Vector3, half_width: float, rise: float,
+		depth: float, across_z := false) -> void:
+	var points := PackedVector3Array()
+	for z: float in [-depth * 0.5, depth * 0.5]:
+		points.append(Vector3(-half_width, 0, z))
+		points.append(Vector3(half_width, 0, z))
+		points.append(Vector3(0, rise, z))
+	var shape := ConvexPolygonShape3D.new()
+	shape.points = points
+	var blocker := CollisionShape3D.new()
+	blocker.shape = shape
+	var body := StaticBody3D.new()
+	body.name = "Gable"
+	body.add_child(blocker)
+	body.position = base
+	body.rotation.y = PI * 0.5 if across_z else 0.0
+	parent.add_child(body, true)
 
 
 static func column(parent: Node3D, p: Vector3, radius: float, height: float, label: String) -> void:

@@ -9,11 +9,13 @@ const REVEAL := 13.0
 const REDUCE := 15.0
 
 var reduced := false
+var _human: Node3D
 var _close: Array[MeshInstance3D] = []
 var _far: Array[MeshInstance3D] = []
 
 
 func _init(actor, original: Array[Node]) -> void:
+	_human = actor.human
 	for part in original:
 		if part is MeshInstance3D and part.visible:
 			# The same animated silhouette serves every sun cascade. Keep
@@ -37,6 +39,7 @@ func _init(actor, original: Array[Node]) -> void:
 		var tint: Color = clothes.get_shader_parameter("dye")
 		material.set_shader_parameter("sleeves", tint.darkened(0.135 * clothes.get_shader_parameter("worn")))
 	_add(actor, body, material)
+	actor.human.rain_layers.append(_far[0])
 	if look.hair != "Bald" and not rig.get_node("ChainHelm").visible:
 		_add(actor, look.hair if rig.get_node(look.hair).visible else "Tucked", material)
 	if look.beard != "None":
@@ -57,6 +60,8 @@ func update(distance_squared: float) -> void:
 	reduced = not reduced
 	for part in _close:
 		part.visible = not reduced
+	if not reduced:
+		_human._wet_gear()
 	for part in _far:
 		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if reduced \
 				else GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY

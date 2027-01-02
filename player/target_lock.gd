@@ -154,11 +154,11 @@ func _process(_delta: float) -> void:
 	var point := body.global_position + Vector3.UP * body.position.y
 	visible = camera != null and not camera.is_position_behind(point)
 	if visible:
-		position = camera.unproject_position(point).round() - Vector2(0, 24)
+		position = camera.unproject_position(point).round() - Vector2(0, 24) * scale
 		# Leave room for floating hits and status text above a standing enemy.
 		if body.position.y > 0.55 and (is_instance_valid(target.hit_feedback) or target.bleed_ticks > 0):
 			var edge: Vector3 = point + camera.global_basis.x * body.shape.radius
-			position = camera.unproject_position(edge).round() + Vector2(22, 16)
+			position = camera.unproject_position(edge).round() + Vector2(22, 16) * scale
 
 
 func _draw() -> void:

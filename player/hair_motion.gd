@@ -39,6 +39,7 @@ class Chain:
 	var velocity := Vector3.ZERO
 	var front: bool
 	var stiffness: float
+	var tail := false
 
 	func _init(rig: Skeleton3D, section: String, count: int) -> void:
 		front = section.ends_with("Curl")
@@ -62,6 +63,10 @@ class Chain:
 		# A change of head velocity kicks each chain once. Damped springs
 		# transmit the bend toward the ends with a small delay per link.
 		var kick := Vector2(impulse.x, impulse.z - 0.26 * impulse.y)
+		if tail:
+			# The high tie pivots behind the skull. As the body falls, the
+			# free end floats outward. Landing damps it against the mantle.
+			kick = Vector2(impulse.x * 1.65, impulse.z + impulse.y * 0.61)
 		var steps := ceili(delta / STEP)
 		var dt := delta / steps
 		for step in steps:
@@ -74,7 +79,10 @@ class Chain:
 				var goal := target.lerp(parent, 0.52)
 				var accel := (goal - angles[i]) * freq * freq - rates[i] * (1.13 * freq)
 				rates[i] += accel * dt
-				angles[i] = (angles[i] + rates[i] * dt).limit_length(0.13 + 0.38 * t)
+				# The free tail can sweep almost level with its tie on
+				# descent. Keep the much shorter face locks close to skin.
+				var limit := (0.50 + 0.97 * t) if tail else (0.13 + 0.38 * t)
+				angles[i] = (angles[i] + rates[i] * dt).limit_length(limit)
 				parent = angles[i]
 
 
@@ -101,7 +109,11 @@ func configure(look: Dictionary, hat: bool, cape: bool, shell: Vector2) -> void:
 	_chains.clear()
 	var links: Vector3i = PROFILES.get(style, Vector3i.ZERO)
 	if links.x:
-		_chains.append(Chain.new(_rig, "Back", links.x))
+		var back := Chain.new(_rig, "Back", links.x)
+		if style == "Ponytail":
+			back.tail = true
+			back.stiffness = 12.3
+		_chains.append(back)
 	for side in ["Left", "Right"]:
 		if links.y:
 			_chains.append(Chain.new(_rig, side + "Fall", links.y))
@@ -115,7 +127,7 @@ func reset() -> void:
 	_started = false
 
 
-func advance(delta: float, speed: float) -> void:
+func advance(delta: float, speed: float, phase := 0.0, jumping := false, vertical := 0.0) -> void:
 	if _chains.is_empty():
 		return
 	var head := _rig.get_bone_global_pose(_head) * _rig.get_bone_global_rest(_head).affine_inverse()
@@ -136,7 +148,23 @@ func advance(delta: float, speed: float) -> void:
 			var velocity := (frame * anchor - _last_frame * anchor) / delta
 			var impulse := (inverse * (chain.velocity - velocity)).limit_length(2.5)
 			chain.velocity = velocity
-			chain.integrate(delta, impulse, target)
+			var rest := target
+			if chain.tail:
+				# Use the foot solver's actual contact rhythm. Each plant
+				# rolls the bundle sideways and sends a pulse down the tail.
+				var pace := smoothstep(0.5, 6.5, speed)
+				var wave := TAU * phase
+				var stride := 0.0 if jumping else smoothstep(0.4, 3.2, speed)
+				rest.x -= sin(wave + 0.54) * stride * (0.18 + 0.07 * pace)
+				rest.y += cos(wave * 2.0 + 0.48) * stride * (0.37 + 0.33 * pace)
+				if jumping:
+					# The controller's vertical speed excludes head bob. Air
+					# catches the curl slightly off centre as the body drops.
+					var fall := smoothstep(-0.15, 3.4, -vertical)
+					rest += Vector2(-0.29 * fall, 1.27 * fall - 0.07 * pace)
+				else:
+					rest.y += 0.10 * pace + 0.035 * minf(speed, 5.0)
+			chain.integrate(delta, impulse, rest)
 		_pose(chain, to_body)
 	_last_frame = frame
 	_started = true

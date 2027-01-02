@@ -72,6 +72,17 @@ func _stall(root: Node3D, p: Vector3, outfit: bool) -> void:
 
 
 func _collisions(shop: Node3D) -> void:
+	# Match the sag of the rain fly in tools/market/canvas.py. The
+	# decorative fringe stays soft and the side aisles remain open.
+	for i in 4:
+		var u := i / 4.0
+		var v := (i + 1) / 4.0
+		var a := lerpf(3.621, 2.907, u) - 0.181 * sin(PI * u)
+		var b := lerpf(3.621, 2.907, v) - 0.181 * sin(PI * v)
+		var center := Vector3(0, (a + b) * 0.5 - 0.04, (u + v - 1.0) * 1.71)
+		var panel := Craft.solid(shop, center, Vector3(4.565, 0.08, Vector2(0.855, a - b).length() + 0.012), "Awning")
+		panel.rotation.x = atan2(a - b, 0.855)
+		panel.set_meta(&"footstep_surface", &"wood")
 	# Leave the side aisles open. Simple boxes stop the player and shoulder
 	# camera at the wares without simulating every board, plate and brass fitting.
 	Craft.solid(shop, Vector3(0, 0.71, 1.03), Vector3(4, 1.42, 1.20), "Counter")

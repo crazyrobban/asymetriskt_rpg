@@ -17,6 +17,8 @@ const Budget := preload("res://levels/world/build_budget.gd")
 const Landscape := preload("res://levels/world/north_road/landscape.gd")
 const Landmarks := preload("res://levels/world/north_road/landmarks.gd")
 const Wayfinder := preload("res://levels/world/north_road/wayfinder.gd")
+const Encounters := preload("res://levels/world/north_road/encounters/encounters.gd")
+const CacheService := preload("res://loot/cache_service.gd")
 const RouteMap := preload("res://levels/world/north_road/route_map.gd")
 
 @export var visit_tavern := false
@@ -24,9 +26,11 @@ var arriving := false
 var journey: Journey
 var _preview: Arrival
 var stream: Stream
-var _plants := Landscape.Vegetation.Library.new()
 var sanctuary := ""
+var barns: CacheService
+var encounters: Encounters
 var tavern: Inn
+var inns: Dictionary[String, Inn] = {}
 var party_index := -1
 var plan: Route
 var current_zone := -1
@@ -71,11 +75,12 @@ func _ready() -> void:
 	directions.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	directions.position.y = 116
 	$HUD.add_child(route_map)
-	route_map.set_anchors_preset(Control.PRESET_CENTER_LEFT)
+	route_map.set_anchors_preset(Control.PRESET_CENTER)
 	var half_height := route_map.size.y * 0.5
 	route_map.offset_top = -half_height
 	route_map.offset_bottom = half_height
-	route_map.pivot_offset = Vector2(0, half_height)
+	route_map.pivot_offset = Vector2(RouteMap.WIDTH * 0.5, half_height)
+	get_node("/root/Preferences").applied.connect(_fit_hud)
 	get_viewport().size_changed.connect(_fit_hud)
 	_fit_hud()
 	await super()
@@ -107,7 +112,13 @@ func generate(value: int) -> void:
 			add_child(_preview)
 	if stream:
 		stream.free()
-		tavern.free()
+		# Free the service while every seat and venue is still accessible.
+		encounters.free()
+		barns.free()
+		tavern.service.free()
+		for place in inns.values():
+			place.free()
+		inns.clear()
 	await super(value)
 	# ENet may cancel the level just before this frame's await resumes.
 	# The lobby has already released its party and queued us for deletion.
@@ -142,10 +153,11 @@ func _fit_hud() -> void:
 	if viewport.y <= 0 or viewport.x <= 0:
 		return
 	var ratio := minf(1, minf(viewport.y / 720.0, viewport.x / 1280.0))
-	route_map.offset_left = 22 * ratio
+	route_map.offset_left = -RouteMap.WIDTH * 0.5
 	route_map.offset_right = route_map.offset_left + RouteMap.CENTER * 2
-	route_map.scale = Vector2.ONE * ratio * 0.91
-	directions.scale = Vector2.ONE * minf(1, viewport.x / 880.0)
+	route_map.scale = Vector2.ONE * ratio * get_node("/root/Preferences").window_factor()
+	directions.scale = Vector2.ONE * minf(1, viewport.x / 880.0) * get_node("/root/Preferences").window_factor()
+	directions.position.y = 116.0 * directions.scale.y
 
 
 func _build(value: int) -> void:
@@ -159,19 +171,40 @@ func _build(value: int) -> void:
 	_drift = 0.0
 	_synced = false
 	_crows.clear()
-	tavern = Inn.new(plan)
-	add_child(tavern)
+	for town: String in Inn.PLOTS:
+		inns[town] = Inn.new(plan, town)
+		add_child(inns[town])
+	tavern = inns.highhaven
+	route_map.trace(plan, inns)
 	_start_position()
 	stream = Stream.new()
 	stream.name = "Streaming"
+	stream.unloaded.connect(route_map.survey.retire)
 	add_child(stream)
 	inventory.drop_visible = stream.contains
 	await stream.open(spawn.origin, _preview, journey)
 	if is_queued_for_deletion():
 		return
 	tavern.open_for_business(self)
-	_weather_at(0.0, spawn.origin.z, tavern.shelter(spawn.origin))
+	barns = CacheService.new()
+	add_child(barns)
+	encounters = Encounters.new()
+	add_child(encounters)
+	for place in inns.values():
+		place.service = tavern.service
+		if place.room and place != tavern and place.to_local(spawn.origin).length_squared() < 47.0 * 47.0:
+			place._populate()
+	_weather_at(0.0, spawn.origin.z, inn_at(spawn.origin).shelter(spawn.origin))
 	_update_area(spawn.origin, true)
+
+
+# The host can validate interactions even when its own terrain strip is unloaded.
+func inn_at(point: Vector3) -> Inn:
+	var nearest := tavern
+	for place in inns.values():
+		if absf(point.z - place.position.z) < absf(point.z - nearest.position.z):
+			nearest = place
+	return nearest
 
 
 func build_section(strip: Landscape, budget: Budget) -> Node3D:
@@ -184,8 +217,12 @@ func build_section(strip: Landscape, budget: Budget) -> Node3D:
 	var districts: Array[Quarter] = []
 	if Route.ZONES[index].type == "Sanctuary":
 		districts = await populate(zone, plan, index, budget)
+		if zone.name != &"highhaven":
+			inns[String(zone.name)].furnish(zone)
 	await budget.pause()
 	await strip.build(zone, $RiverReflection, _plants, _grass, budget)
+	await budget.pause()
+	route_map.survey.install(strip, zone)
 	if index == Route.zone_at(plan.cave.entrance.z):
 		await budget.pause()
 		plan.cave.build(zone)
@@ -225,6 +262,9 @@ func _start_position() -> void:
 	if _start_at_inn() or not sanctuary.is_empty():
 		spawn.origin = arrival(party_index)
 		player.orbit.rotation.y = tavern.rotation.y if sanctuary.is_empty() else 0.0
+		if sanctuary == Route.Biomes.TRAILHEAD:
+			var z := -Route.START
+			player.orbit.rotation.y = atan2(plan.road_x(z) - plan.road_x(z - 3), 3)
 	elif cave_start:
 		spawn.origin = plan.cave.entrance + Vector3.LEFT * 8.0
 		# The approach slopes away from the cave mouth on some seeds.
@@ -250,6 +290,11 @@ func _start_position() -> void:
 func arrival(index: int) -> Vector3:
 	if sanctuary.is_empty():
 		return tavern.arrival(index)
+	if sanctuary == Route.Biomes.TRAILHEAD:
+		var point := plan.route_point(-Route.START)
+		point.x += (index - 1.5) * 1.22
+		point.y = plan.height(point.x, point.z)
+		return point
 	return plan.sanctuary_approach(sanctuary, index)
 
 
@@ -294,7 +339,7 @@ func _process(delta: float) -> void:
 	var adjustment := clampf(_drift, -delta * 0.12, delta * 0.12)
 	_drift -= adjustment
 	street_time += delta + adjustment
-	var indoors := tavern.shelter(p)
+	var indoors := inn_at(p).shelter(p)
 	var guests := PackedVector3Array()
 	if party_seed:
 		for guest: Node3D in get_tree().get_nodes_in_group("tavern_guests"):
@@ -310,8 +355,9 @@ func _process(delta: float) -> void:
 	_weather_at(street_time, p.z, indoors, darkness, underground)
 	for sail in _sails:
 		sail.rotate_z(delta * 0.31)
-	if tavern.service.ordering:
+	if tavern.service.ordering or barns.active:
 		$HUD.hide()
+	route_map.survey.visit(player.position)
 	route_map.visible = $HUD.visible and Input.is_key_pressed(KEY_M)
 	player.show_game_hud($HUD.visible and not route_map.visible)
 	$HUD/Travel.visible = not route_map.visible and indoors < 0.86

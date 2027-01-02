@@ -13,6 +13,10 @@ var _seed := 0
 var _map := false
 
 
+func _ready() -> void:
+	get_node("/root/Preferences").applied.connect(queue_redraw)
+
+
 func valley(place: String, world_seed: int) -> void:
 	_title = place + " Valley"
 	_subtitle = "Explore Valley"
@@ -38,8 +42,11 @@ func face(yaw: float) -> void:
 
 func _draw() -> void:
 	# Keep the party list clear and never advertise a solo-only reroll.
-	if shared:
-		draw_set_transform(Vector2(906, 57))
+	var factor: float = get_node("/root/Preferences").window_factor()
+	var right := size.x * (1.0 - factor)
+	var zoom := Vector2.ONE * factor
+	var origin := Vector2(right, 0) + Vector2(906, 57) * factor if shared else Vector2.ZERO
+	draw_set_transform(origin, 0, zoom)
 	Style.panel(self, Rect2(20, 20, 334, 73))
 	Style.mark(self, Style.Mark.CROWN if _danger == "Safe" else Style.Mark.STAR,
 			Vector2(58, 56), 42, RISK.get(_danger, Style.GOLD))
@@ -49,19 +56,17 @@ func _draw() -> void:
 	if _danger:
 		var warning := "Safe" if _danger == "Safe" else _danger + " danger"
 		Style.text(self, warning, 221, 70, 115, 15, RISK[_danger], HORIZONTAL_ALIGNMENT_RIGHT)
-	if shared:
-		draw_set_transform(Vector2(84, 0))
+	draw_set_transform(Vector2(right + (84 * factor if shared else 0), 0), 0, zoom)
 	var left := 906 if shared else (909 if _map else 1030)
 	Style.panel(self, Rect2(left, 20, (1176 if shared else 1260) - left, 46))
 	Style.text(self, "Seed %d" % _seed, left + 18, 43, 122, 15, Style.DIM)
 	if _map:
 		Style.key(self, "M", 1051, 43, 23)
 		Style.text(self, "Map (hold)", 1080, 43, 81, 14)
-	if shared:
-		draw_set_transform(Vector2.ZERO)
-	else:
+	if not shared:
 		Style.key(self, "R", 1164, 43, 23)
 		Style.text(self, "Reroll", 1195, 43, 56, 15)
+	draw_set_transform(Vector2(right * 0.5, 0), 0, zoom)
 	_compass()
 
 

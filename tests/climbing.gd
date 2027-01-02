@@ -61,6 +61,7 @@ func until(move: int, n := 110) -> bool:
 
 func place(point: Vector3, yaw := 0.0) -> void:
 	player.climb.reset()
+	player.stamina.current = player.stamina.MAXIMUM
 	player.position = point + Vector3.UP * 0.04
 	player.velocity = Vector3.ZERO
 	player.orbit.rotation.y = yaw
@@ -376,7 +377,7 @@ func cancelled_approach(angle: int) -> void:
 	await place(Vector3.UP * Court.DECK, -PI / 2.0 + deg_to_rad(angle))
 	key(KEY_S, true)
 	await tap(KEY_SPACE)
-	await frames(15 if angle == 0 else 40)
+	await frames(roundi((15 if angle == 0 else 40) / player.JUMP_RATE))
 	key(KEY_S, false)
 	check(player.climb.approaching and absf(player.shoulder.rotation.y) > 0.30,
 			"Did not preview the backward approach")
@@ -526,7 +527,8 @@ func obstructions() -> void:
 	await place(Vector3(0, 0, 5.57))
 	key(KEY_W, true)
 	await tap(KEY_SPACE)
-	await frames(48)
+	await until(Motion.BRACE, 48)
+	await frames(5)
 	key(KEY_W, false)
 	check(pose.move == Motion.BRACE, "Grabbed a ledge with blocked headroom")
 	roof.queue_free()

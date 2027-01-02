@@ -59,6 +59,7 @@ func _ready() -> void:
 	%Join.toggled.connect(_set_mode)
 	%Automatic.toggled.connect(func(_value): _set_mode(false))
 	%Action.pressed.connect(_submit)
+	%NorthRoad.pressed.connect(func(): session.launch(true, Session.Biomes.TRAILHEAD))
 	stops.attach(%Tavern, true)
 	%Tavern.pressed.connect(func(): session.launch(true, stops.destination()))
 	%Back.pressed.connect(_back)
@@ -195,12 +196,14 @@ func _refresh() -> void:
 	else:
 		%Status.text = session.migration.spare.status
 		if %Status.text.is_empty():
-			%Status.text = "Connected. The host can start practice or choose a sanctuary."
+			%Status.text = "Connected. The host chooses practice, the road or a sanctuary."
 		%Back.grab_focus()
 
 
 func _destinations(ready: bool) -> void:
+	%NorthRoad.visible = ready
 	%Tavern.visible = ready
+	%Back.offset_right = 315.0 if ready else 570.0
 	%Action.offset_right = 315.0 if ready else 570.0
 
 
@@ -234,7 +237,7 @@ func _host_controls(full: bool) -> void:
 	%Status.text = "Party full. Choose a destination when everyone is ready." if full else session.network_status
 	var waiting := session.state == Session.State.WAITING
 	%Action.disabled = waiting
-	%Action.text = "Waiting for a guest" if waiting else "Start test level"
+	%Action.text = "Waiting for a guest" if waiting else "Combat Practice"
 	if waiting:
 		if session.discovering:
 			%Back.grab_focus()
@@ -385,6 +388,7 @@ func _populate_party() -> void:
 	level.escape_menu.configure_for_party(session.hosting)
 	level.escape_menu.quit_requested.connect(_quit_to_menu)
 	level.player.attack_started.connect(session.send_attack)
+	level.player.firebolts.lobby = self
 	level.player.progression.subclass_chosen.connect(_share_subclass)
 	for index in _seats.size():
 		var id := _seats[index]
@@ -409,6 +413,8 @@ func _share_subclass(id: String) -> void:
 func _start() -> void:
 	if session.tavern_seed:
 		level.tavern.service.party(self)
+		level.barns.party(self)
+		level.encounters.party(self)
 	_journey.release(true)
 	_send_interval = 0.0
 
@@ -420,11 +426,17 @@ func _host_practice(practice: Practice) -> void:
 
 func _checkpoint() -> Dictionary:
 	if session.tavern_seed:
-		return level.tavern.service.checkpoint()
+		var frame: Dictionary = level.tavern.service.checkpoint()
+		frame.barns = level.barns.snapshot()
+		frame.fires = level.wildfire.roots.duplicate()
+		frame.encounters = level.encounters.fight.checkpoint()
+		frame.revision += frame.barns.revision + frame.fires.size() + frame.encounters.revision
+		return frame
 	return level.get_node("Practice").checkpoint()
 
 
 func _pause_for_host(character: String, local: bool) -> void:
+	level.player.firebolts.reset()
 	_migration_screen.open(level, character, local)
 
 
@@ -464,7 +476,12 @@ func _restore(ids: Dictionary, world: Dictionary) -> void:
 	_send_interval = 0.0
 	level.escape_menu.configure_for_party(session.hosting, companions.is_empty())
 	if session.tavern_seed:
-		level.tavern.service.restore(ids, world)
+		var service_frame := world.duplicate()
+		service_frame.revision -= world.barns.revision + world.fires.size() + world.encounters.revision
+		level.tavern.service.restore(ids, service_frame)
+		level.barns.restore(ids, world.barns)
+		level.wildfire.restore(world.fires)
+		level.encounters.restore(ids, world.encounters)
 	else:
 		var practice: Practice = level.get_node("Practice")
 		practice.restore(world)

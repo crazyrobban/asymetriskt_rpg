@@ -24,7 +24,7 @@ func _init() -> void:
 
 func fit(mount: Transform3D, id: int, left: Vector3, right: Vector3, paired: bool) -> void:
 	var shield := bool(id & Gear.SHIELDS)
-	var staff := id == Gear.ITEMS.Staff
+	var staff := bool(id & Gear.STAVES)
 	var reach := 0.49 if id == Gear.ITEMS.Greatsword else 0.23
 	if shield or paired:
 		reach = 0.0

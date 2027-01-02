@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode world_vertex_coords, cull_disabled, specular_disabled;
 #include "res://levels/world/wind.gdshaderinc"
+#include "res://levels/world/brush.gdshaderinc"
 
 // The same mesh and batch carry the flowers and the insects. Vary their
 // path and wingbeat at the roots so individual plants need no updates.
@@ -31,7 +32,9 @@ void vertex() {
 		COLOR.rgb *= 1.24;
 	} else {
 		float h = max(0.0, VERTEX.y - base.y);
-		vec2 wind = wind_at(base.xz, phase, TIME) * 0.18;
+		float supple = 1.0 - INSTANCE_CUSTOM.r;
+		vec2 wind = wind_at(base.xz, phase, TIME) * (0.18 * supple);
+		VERTEX += supple * part_foliage(base, mix(base,VERTEX,.62), .84, h, .92);
 		VERTEX.xz += wind * h * smoothstep(0.0, 0.81, h);
 		VERTEX.y -= h * dot(wind, wind) * 0.5;
 		if (COLOR.a < 0.93) {
@@ -47,6 +50,12 @@ void vertex() {
 			}
 		}
 		COLOR.rgb *= mix(0.57, 1.0, smoothstep(-0.15, 0.38, h)) + 0.09 * sin(phase);
+		// Shorten burned crops above the root. The blackened stubble
+		// still sits in the original furrow when the wind blows.
+		float ash = INSTANCE_CUSTOM.r;
+		VERTEX.y -= h * ash * (0.81 + 0.086 * sin(phase * 2.3));
+		COLOR.rgb = mix(COLOR.rgb, vec3(.128, .096, .075) + .05 * sin(phase), sqrt(ash));
+		COLOR.rgb += vec3(.73, .098, .015) * INSTANCE_CUSTOM.g * (0.21 + 0.57 * h);
 	}
 }
 

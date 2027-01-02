@@ -331,6 +331,10 @@ func _physics_process(delta: float) -> void:
 				state = State.IDLE
 				elapsed = 0.0
 		return
+	_advance_pursuit(delta)
+
+
+func _advance_pursuit(delta: float) -> void:
 	if not target or target.health <= 0:
 		state = State.IDLE
 		velocity = Vector3.ZERO

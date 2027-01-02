@@ -235,6 +235,13 @@ func _ground() -> bool:
 	return true
 
 
+# Reuse the collision heights and ground cover exactly. Two packed copies
+# avoid a second terrain pass or keeping the worker's geometry on the map.
+func chart() -> Array[Image]:
+	return [Image.create_from_data(COLUMNS, ROWS, false, Image.FORMAT_RF, _heights.to_byte_array()),
+			Image.create_from_data(COLUMNS, ROWS, false, Image.FORMAT_RGF, _cover.to_byte_array())]
+
+
 func _terrain_band(row: int) -> MeshInstance3D:
 	# A band fits 16-bit indices. Only its last row is duplicated in the
 	# next mesh. Normals and colours are computed across the whole strip.

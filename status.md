@@ -9,4 +9,4 @@ These effects can apply to players and enemies.
 | **Bleed** | The target loses a large amount of health per tick for a short time. | Blood spurts from the wound and forms large puddles on the ground. |
 | **Slow bleed** | The target loses a small amount of health per tick over a long time. | Blood drips from the wound, leaving a faint trail on the ground. |
 | <a name="stasis"></a>**Stasis** | The target cannot move at all. | The animation freezes on the exact frame that was playing when Stasis took effect. |
-| **Enflamed** | The target loses health while burning and moves involuntarily in a panic. Any flammable object the target touches catches fire. | Flames engulf the target as they panic. |
+| <a name="enflamed"></a>**Enflamed** | After 1.8 seconds in burning wheat, barley or flax, lose 3 extra health per second for 5 seconds. Panic causes short involuntary steps. Plants you touch can ignite. Step into water or stand in the rain to extinguish the flames early. | Flames cling to the character. The HUD shows the remaining time. |

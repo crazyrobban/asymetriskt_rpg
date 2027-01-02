@@ -9,6 +9,7 @@ const CELL := 21
 var icon: Texture2D
 var original: Texture2D
 var rating := 0
+var spares := 0
 var rare := false
 var damaged := false
 var dye := Color.TRANSPARENT
@@ -20,6 +21,8 @@ var _hovered := false
 
 
 static func weapon_icon(item: String) -> Texture2D:
+	if item == "FireboltStaff":
+		return preload("res://assets/inventory/firebolt_staff.png")
 	if item == "Torch":
 		return preload("res://assets/inventory/torch.svg")
 	var icon_name := "dagger" if item == "SecondDagger" else item.to_lower()
@@ -90,6 +93,7 @@ func _get_drag_data(at: Vector2) -> Variant:
 	image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	image.size = size - Vector2(8, 8)
 	image.position = Vector2(4, 4) - at
+	preview.scale = get_global_transform().get_scale()
 	preview.add_child(image)
 	set_drag_preview(preview)
 	return {"item": str(name), "offset": at, "equipped": equipped}
@@ -128,6 +132,11 @@ func _draw() -> void:
 	var ratio := area.size / icon.get_size()
 	var scaled := icon.get_size() * minf(ratio.x, ratio.y)
 	draw_texture_rect(icon, Rect2(area.get_center() - scaled / 2, scaled), false)
+	if spares:
+		var at := Vector2(bounds.end.x - 20, bounds.end.y - (29 if not equipped else 43))
+		draw_rect(Rect2(at, Vector2(19, 16)), Color("08131eea"))
+		draw_string(ThemeDB.fallback_font, at + Vector2(0, 12), "×%d" % (1 + spares),
+				HORIZONTAL_ALIGNMENT_CENTER, 19, 12, Color("b8f5d9"))
 	if damaged:
 		var chip := bounds.position + Vector2(7, 7)
 		draw_circle(chip, 6, Color("351917"))

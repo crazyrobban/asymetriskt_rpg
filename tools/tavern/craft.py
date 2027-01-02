@@ -4,7 +4,7 @@ import numpy as np
 from mesh import (X, Y, Z, O, BRASS, METAL, WOOD, PAINT, ROPE, LAMP, EARTH, LEAF,
                   SIDES, rx, ry, rz, orient, bezier, xyz, tint)
 
-# Keep these in step with finish.gdshader. Codes below 23 are shared with the market.
+# Keep these in step with finish.gdshaderinc. Codes below 23 are shared with the market.
 STONE, PLASTER, GLASS, FOAM, ALE, WAX, EMBER, RUG, SLATE, ENAMEL, SILK, SKIN = range(23, 35)
 GOLD, BRONZE, COPPER = 'efb458', 'ad7033', 'c46531'
 IRON, STEEL, SOOT = '38343a', '9c9391', '241d20'

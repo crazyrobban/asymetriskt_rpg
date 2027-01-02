@@ -5,6 +5,7 @@ extends Node3D
 const Tab := preload("res://levels/world/tavern/tab.gd")
 const Pose := preload("res://levels/world/tavern/pose.gd")
 const Counter := preload("res://levels/world/tavern/counter.gd")
+const GULP_AT := 0.62
 const Action = Tab.Action
 const Mug = Tab.Mug
 
@@ -34,7 +35,9 @@ var _in_queue := false
 var _camera := Camera3D.new()
 var _original: Camera3D
 var _view := 0.0
-@onready var _inn: Node3D = get_parent()
+var _inn: Node3D:
+	get:
+		return _level.inn_at(_player.global_position)
 
 
 func _init(level: Node3D) -> void:
@@ -174,7 +177,19 @@ func _decide(id: int, action: int, target: int) -> void:
 	if not actor:
 		return
 	var position_now: Vector3 = actor.global_position if id == local_id else actor.reported_position()
-	var reason := tab.request(_inn, id, action, target, to_local(position_now))
+	var venue: Node3D = _level.inn_at(position_now)
+	var reason := ""
+	if action == Action.DOOR and tab.doors.get(venue.town, 0):
+		for peer in tab.coins:
+			var guest := _actor(peer)
+			if not guest:
+				continue
+			var p := venue.to_local(guest.global_position if peer == local_id else guest.reported_position())
+			if absf(p.x) < 1.65 and absf(p.z - venue.THRESHOLD.z) < 0.48 and absf(p.y) < 2.7:
+				reason = "Step clear of the doorway."
+				break
+	if reason.is_empty():
+		reason = tab.request(venue, id, action, target, venue.to_local(position_now))
 	if reason.is_empty():
 		_publish(id)
 	elif id == local_id:
@@ -209,8 +224,14 @@ func _present(requester: int) -> void:
 	if requester == local_id:
 		_waiting = false
 	var chair: int = tab.seats.get(local_id, -1)
-	if _inn.sounds:
-		_inn.sounds.seats(tab.seats, _inn.chairs)
+	for venue: Node3D in _level.inns.values():
+		venue.set_door(tab.doors.get(venue.town, 0))
+		if venue.sounds:
+			var here := {}
+			for id in tab.seats:
+				if tab.seat_towns[id] == venue.town:
+					here[id] = tab.seats[id]
+			venue.sounds.seats(here, venue.chairs)
 	for id: int in _settling.keys():
 		if not tab.seats.has(id):
 			_settling.erase(id)
@@ -228,23 +249,28 @@ func _present(requester: int) -> void:
 		if mug >= Mug.HELD:
 			close()
 		else:
-			counter.refresh(tab, local_id, _inn.can_take(to_local(_player.global_position), tab.coasters[local_id]))
+			counter.refresh(tab, local_id, _inn.can_take(_inn.to_local(_player.global_position), tab.coasters[local_id]))
 	if _lobby:
 		for id: int in _lobby.companions:
 			_lobby.companions[id].seated = tab.seats.has(id)
 	if _pouring != tab.serving():
-		if tab.serving():
-			var place: Vector3 = _inn.serving_place(tab.coasters[tab.serving()])
-			if _inn.keeper:
-				_inn.keeper.serve(place)
-			if _inn.sounds:
-				_inn.sounds.pour(place)
-		elif _inn.keeper:
-			_inn.keeper.cancel_service()
+		for venue: Node3D in _level.inns.values():
+			if tab.serving() and tab.mug_towns[tab.serving()] == venue.town:
+				var place: Vector3 = venue.serving_place(tab.coasters[tab.serving()])
+				if venue.keeper:
+					venue.keeper.serve(place)
+				if venue.sounds:
+					venue.sounds.pour(place)
+			elif venue.keeper:
+				venue.keeper.cancel_service()
 		_pouring = tab.serving()
 	for id: int in glasses.keys():
 		if not tab.mugs.has(id):
-			glasses[id].queue_free()
+			var actor := _actor(id)
+			if _sips.has(id) and actor and tab.coins.has(id):
+				_throw(glasses[id], actor.model)
+			else:
+				glasses[id].queue_free()
 			glasses.erase(id)
 			_sips.erase(id)
 	update_coasters()
@@ -252,21 +278,24 @@ func _present(requester: int) -> void:
 		if tab.mug(id) == Mug.ORDERED:
 			continue
 		if not glasses.has(id):
-			var spot: Vector3 = _inn.serving_place(tab.coasters[id])
-			glasses[id] = _inn.piece(self, "Ale%d" % id, _inn.MUG, spot, 0.38)
+			var venue: Node3D = _level.inns[tab.mug_towns[id]]
+			var spot: Vector3 = venue.to_global(venue.serving_place(tab.coasters[id]))
+			glasses[id] = venue.piece(self, "Ale%d" % id, venue.MUG, to_local(spot), 0.38)
+			glasses[id].material_override = venue.FINISH.duplicate()
 			glasses[id].physics_interpolation_mode = PHYSICS_INTERPOLATION_MODE_ON
 			if id == local_id and not ordering:
-				counter.notify("Your ale is ready at the Amber Hart.")
+				counter.notify("Your ale is ready at %s." % venue.title)
 		if tab.mug(id) == Mug.DRINKING and not _sips.has(id):
-			_sips[id] = 0.0
+			_sips[id] = tab._drinking.get(id, 0.0)
 
 
 func update_coasters() -> void:
-	if not _inn.contact:
-		return
-	for i in 4:
-		var owner_id: Variant = tab.coasters.find_key(i)
-		_inn.contact.served(i, owner_id != null and tab.mug(owner_id) == Mug.SERVED)
+	for venue: Node3D in _level.inns.values():
+		if not venue.contact:
+			continue
+		for i in 4:
+			var id: Variant = tab.coasters.find_key(i)
+			venue.contact.served(i, id != null and tab.mug(id) == Mug.SERVED and tab.mug_towns[id] == venue.town)
 
 
 func _move_to(index: int) -> void:
@@ -276,7 +305,7 @@ func _move_to(index: int) -> void:
 		_pitch = _player.shoulder.rotation.x
 		_arm_length = _player.shoulder.spring_length
 		_player.shoulder.spring_length = 2.45
-		var chair: Transform3D = global_transform * _inn.chairs[index]
+		var chair: Transform3D = _inn.global_transform * _inn.chairs[index]
 		_player.global_position = chair.origin
 		_player.orbit.rotation.y = chair.basis.get_euler().y
 		_player.model.rotation.y = _player.orbit.rotation.y
@@ -293,6 +322,20 @@ func _move_to(index: int) -> void:
 	_seat = index
 
 
+func _gulp(id: int) -> void:
+	# The mug follows either the local hand or its mirrored companion.
+	var voice := AudioStreamPlayer3D.new()
+	voice.name = "Gulp"
+	voice.stream = preload("res://assets/audio/tavern/glugg.ogg")
+	voice.bus = &"SFX"
+	voice.volume_db = -6
+	voice.unit_size = 3.2 if id == local_id else 1.65
+	voice.max_distance = 11
+	glasses[id].add_child(voice)
+	voice.finished.connect(voice.queue_free)
+	voice.play()
+
+
 func _physics_process(delta: float) -> void:
 	if not is_inside_tree() or _level.is_queued_for_deletion():
 		return
@@ -304,13 +347,16 @@ func _physics_process(delta: float) -> void:
 	if local_id == 1 and tab.advance(delta):
 		_publish(0)
 	for id: int in _sips:
+		if _sips[id] < GULP_AT and _sips[id] + delta >= GULP_AT and glasses.has(id):
+			_gulp(id)
 		_sips[id] += delta
 	for id: int in tab.seats:
 		var actor := _actor(id)
 		if not actor:
 			continue
 		_settling[id] = maxf(0.0, _settling[id] - delta / 0.39)
-		var chair: Transform3D = global_transform * _inn.chairs[tab.seats[id]]
+		var venue: Node3D = _level.inns[tab.seat_towns[id]]
+		var chair: Transform3D = venue.global_transform * venue.chairs[tab.seats[id]]
 		if id != local_id:
 			actor.global_transform = chair
 		var t: float = _sips.get(id, 0.0)
@@ -320,7 +366,8 @@ func _physics_process(delta: float) -> void:
 	for id: int in glasses:
 		var glass := glasses[id]
 		if tab.mug(id) == Mug.SERVED:
-			glass.visible = _inn.room != null and _inn.room.visible
+			var venue: Node3D = _level.inns[tab.mug_towns[id]]
+			glass.visible = venue.room != null and venue.room.visible
 			continue
 		var actor := _actor(id)
 		glass.visible = actor != null
@@ -331,7 +378,38 @@ func _physics_process(delta: float) -> void:
 				actor.model.head.rotation.x += 0.36 * Pose.sip_weight(t)
 				var rig: Skeleton3D = actor.model.human.skeleton
 				rig.set_bone_pose_rotation(rig.find_bone("Head"), actor.model.head.quaternion)
+			if t > 0.0:
+				glass.material_override.set_shader_parameter("drained", smoothstep(0.78, 1.56, t))
 			Pose.hold(actor.model, glass, tab.seats.has(id), t, false, _entry(id))
+
+
+# Once the host consumes the drink, each peer animates disposable scenery.
+# It cannot push players, intercept combat rays or become an inventory item.
+func _throw(glass: MeshInstance3D, model: Node3D) -> void:
+	var body := RigidBody3D.new()
+	body.name = "EmptyTankard"
+	body.collision_layer = 0
+	body.collision_mask = 1
+	body.mass = 0.32
+	body.continuous_cd = true
+	body.physics_interpolation_mode = PHYSICS_INTERPOLATION_MODE_ON
+	body.physics_material_override = PhysicsMaterial.new()
+	body.physics_material_override.bounce = 0.23
+	var hull := CollisionShape3D.new()
+	var shape := CylinderShape3D.new()
+	shape.radius = 0.087
+	shape.height = 0.196
+	hull.shape = shape
+	body.add_child(hull)
+	_level.add_child(body, true)
+	body.add_to_group("empty_tankards")
+	body.global_transform = glass.global_transform.translated_local(Vector3.UP * 0.098)
+	glass.material_override.set_shader_parameter("drained", 1.0)
+	glass.reparent(body)
+	body.linear_velocity = model.global_basis.orthonormalized() * Vector3(1.53, 0.86, 1.71)
+	body.angular_velocity = model.global_basis.orthonormalized() * Vector3(7.7, 1.35, -4.5)
+	body.reset_physics_interpolation()
+	get_tree().create_timer(12.0).timeout.connect(body.queue_free)
 
 
 func _entry(id: int) -> float:
@@ -348,7 +426,7 @@ func _nearest(p: Vector3) -> int:
 	var best := INF
 	var index := -1
 	for i in _inn.chairs.size():
-		if not _inn.can_sit(p, i) or i in tab.seats.values():
+		if not _inn.can_sit(p, i) or tab.occupied(_inn.town, i):
 			continue
 		var distance := p.distance_squared_to(_inn.chairs[i].origin)
 		if distance < best:
@@ -384,12 +462,18 @@ func _input(event: InputEvent) -> void:
 			_request(Action.DRINK)
 			get_viewport().set_input_as_handled()
 		return
-	var p := to_local(_player.global_position)
+	var p := _inn.to_local(_player.global_position)
 	if _seat >= 0:
 		_request(Action.STAND)
 	elif not _player.gear.nearest(_player.position).is_empty():
 		return
+	elif _inn.near_door(p):
+		_request(Action.DOOR)
 	elif _inn.at_bar(p):
+		if tab.mug(local_id) in [Mug.SERVED, Mug.ORDERED] and tab.mug_towns[local_id] != _inn.town:
+			counter.notify("Your ale is at %s." % _level.inns[tab.mug_towns[local_id]].title)
+			get_viewport().set_input_as_handled()
+			return
 		if tab.mug(local_id) == Mug.SERVED and _inn.can_take(p, tab.coasters[local_id]):
 			_request(Action.TAKE)
 		elif tab.mug(local_id) < Mug.HELD:
@@ -416,9 +500,11 @@ func _open() -> void:
 	_original = get_viewport().get_camera_3d()
 	_view = 0.0
 	_frame(0.0)
+	counter.venue = _inn.title
+	counter.innkeeper = _inn.innkeeper
 	counter.show()
 	_camera.make_current()
-	counter.refresh(tab, local_id, _inn.can_take(to_local(_player.global_position), tab.coasters[local_id]))
+	counter.refresh(tab, local_id, _inn.can_take(_inn.to_local(_player.global_position), tab.coasters[local_id]))
 	counter.open()
 
 
@@ -426,9 +512,9 @@ func _frame(delta: float) -> void:
 	# Leave the price card to Astrid's left, then widen to show all coasters.
 	_view = move_toward(_view, 1.0 if tab.mug(local_id) else 0.0, delta * 1.95)
 	var blend := smoothstep(0.0, 1.0, _view)
-	_camera.position = Vector3(-0.49, 1.62, -0.83).lerp(Vector3(0, 1.85, 0.54), blend)
+	_camera.global_position = _inn.to_global(Vector3(-0.49, 1.62, -0.83).lerp(Vector3(0, 1.85, 0.54), blend))
 	var aim := Vector3(0.53, 1.394, -2.91).lerp(Vector3(0, 1.265, -2.66), blend)
-	_camera.look_at(to_global(aim))
+	_camera.look_at(_inn.to_global(aim))
 	_camera.fov = lerpf(33.0, 41.0, blend)
 
 
@@ -456,7 +542,7 @@ func _process(delta: float) -> void:
 			mine = spot + Vector3.UP * 0.274
 	counter.tag_ale(mine)
 	if ordering:
-		if not _inn.at_bar(to_local(_player.global_position)) or _player.health <= 0:
+		if not _inn.at_bar(_inn.to_local(_player.global_position)) or _player.health <= 0:
 			close()
 		else:
 			_frame(delta)
@@ -468,23 +554,27 @@ func _process(delta: float) -> void:
 	var point := Vector3.INF
 	if _seat >= 0:
 		hint = "Stand up"
+	elif _inn.room and _inn.near_door(_inn.to_local(_player.global_position)) and _player.gear.nearest(_player.position).is_empty():
+		hint = "Close tavern doors" if _inn.door_target else "Open tavern doors"
 	elif _inn.room and _inn.room.visible and _player.gear.nearest(_player.position).is_empty():
-		var p := to_local(_player.global_position)
+		var p := _inn.to_local(_player.global_position)
 		if _inn.at_bar(p) and mug < Mug.HELD:
-			if mug == Mug.SERVED:
+			if mug in [Mug.SERVED, Mug.ORDERED] and tab.mug_towns[local_id] != _inn.town:
+				hint = "Ale at " + _level.inns[tab.mug_towns[local_id]].title
+			elif mug == Mug.SERVED:
 				if not mine.is_finite():
 					point = glasses[local_id].global_position + Vector3.UP * 0.319
 				if _inn.can_take(p, tab.coasters[local_id]):
 					hint = "Take your ale"
 			elif mug == Mug.ORDERED:
-				hint = "Watch Astrid serve"
+				hint = "Watch %s serve" % _inn.innkeeper
 			else:
-				hint = "Order ale from Astrid"
+				hint = "Order ale from " + _inn.innkeeper
 		elif _inn.shelter(_player.global_position) > 0.0:
 			var chair := _nearest(p)
 			if chair >= 0:
 				hint = "Sit down"
-				point = to_global(_inn.chairs[chair] * Vector3(0.0, 1.17, 0.235))
+				point = _inn.to_global(_inn.chairs[chair] * Vector3(0.0, 1.17, 0.235))
 	counter.prompt(hint, mug == Mug.HELD, point)
 
 

@@ -36,6 +36,7 @@ func _ready() -> void:
 	gear = Gear.new(player.character, travel_kit)
 	player.gear = gear
 	player.equipment_worn.connect(_show_wear)
+	screen.visibility_changed.connect(func(): $Shade.visible = screen.visible)
 	screen.navigation.closed.connect(_cancel)
 	screen.navigation.selected.connect(open)
 	screen.sheet.inspect.connect(_inspect_equipment)
@@ -46,6 +47,7 @@ func _ready() -> void:
 	tailor.finished.connect(_leave_tailor)
 	$Screen/Kit/Tailor.pressed.connect(_open_tailor)
 	board.toggle.connect(_toggle)
+	board.helmet.toggled.connect(_hide_helmet)
 	board.preview_outfit.connect(_preview_outfit)
 	board.drop.connect(func(item): _finish(gear.drop(item, player.position, player.model.rotation.y)))
 	board.move.connect(func(item, cell): _finish(gear.move_to_bag(item, cell)))
@@ -86,6 +88,7 @@ func _switch_kit() -> void:
 		gear.worn = _owned_kit.worn
 		gear.dyes = _owned_kit.dyes.duplicate()
 		gear.cape_length = _owned_kit.cape_length
+		gear.hide_helmet = _owned_kit.hide_helmet
 	else:
 		gear = _owned_kit
 		_owned_kit = null
@@ -149,6 +152,12 @@ func combat_reward(xp: int, enemy: Node3D) -> void:
 	else:
 		_notice = "Could not save rare drop"
 	_notice_until = Time.get_ticks_msec() + 4200
+
+
+func receive_leather(item: String) -> void:
+	if travel_kit:
+		gear.collect_leather(item)
+		_refresh()
 
 
 func reset_travel_drops() -> void:
@@ -219,6 +228,15 @@ func refresh_drops() -> void:
 func _preview_outfit(mask: int) -> void:
 	preview.model.human.wear(mask, gear.tailoring(mask))
 	screen.refresh(board)
+
+
+func _hide_helmet(hidden: bool) -> void:
+	if not gear.set_helmet_hidden(hidden):
+		board.helmet.set_pressed_no_signal(gear.hide_helmet)
+		$Screen/Kit/Hint.text = "Could not save helmet visibility."
+		return
+	$Screen/Kit/Hint.text = DEFAULT_HINT
+	_refresh()
 
 
 func _toggle(item: String) -> void:

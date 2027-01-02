@@ -8,11 +8,11 @@ const Backdrop := preload("res://assets/menu/citadel.png")
 var _card := Control.new()
 
 
-func depart(tree: SceneTree, destination: String, north: bool) -> void:
+func depart(tree: SceneTree, destination: String) -> void:
 	name = "Departure"
 	layer = 99
 	_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_card.draw.connect(_paint.bind(north))
+	_card.draw.connect(_paint)
 	add_child(_card)
 	tree.root.add_child(self)
 	_card.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -31,7 +31,7 @@ func depart(tree: SceneTree, destination: String, north: bool) -> void:
 		return
 	await tree.scene_changed
 	# Hand off to North Road's progress display as soon as it owns the view.
-	if north and tree.current_scene.arriving:
+	if tree.current_scene.arriving:
 		queue_free()
 		return
 	# The spring arm settles on its first physics tick. Give the HUD one
@@ -48,9 +48,9 @@ func _input(_event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 
 
-func _paint(north: bool) -> void:
-	var title := "The North Road" if north else "The Valley"
-	var hint := "Hold M to check the map at a crossroads." if north else "Follow the road across both rivers."
+func _paint() -> void:
+	var title := "The North Road"
+	var hint := "Hold M to check the map at a crossroads."
 	var scale_factor := maxf(_card.size.x / Backdrop.get_width(), _card.size.y / Backdrop.get_height())
 	var extent := Backdrop.get_size() * scale_factor
 	_card.draw_texture_rect(Backdrop, Rect2((_card.size - extent) * 0.5, extent), false)

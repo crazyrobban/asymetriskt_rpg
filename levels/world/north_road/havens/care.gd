@@ -44,7 +44,7 @@ static func _bench(parent: Node3D, mesh: ArrayMesh, label: String, p: Vector3, h
 	bench.mesh = mesh
 	bench.material_override = Tailor.FINISH
 	bench.position = p
-	bench.visibility_range_end = 72.0
+	bench.visibility_range_end = 108.0
 	bench.lod_bias = 0.46
 	parent.add_child(bench)
 	if label == "Medicine":

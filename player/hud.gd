@@ -10,6 +10,7 @@ const Melee := preload("res://player/melee.gd")
 const Blade := preload("res://player/one_handed_blade.gd")
 const Stasis := preload("res://spells/stasis.gd")
 const Door := preload("res://spells/dimension_door.gd")
+const Firebolt := preload("res://spells/firebolt_staff.gd")
 const Dodge := preload("res://player/dodge.gd")
 const NAMES := ["Health", "Stamina", "Mana", "XP"]
 
@@ -35,6 +36,8 @@ var _spell_hint := ""
 var _spell_range := 0.0
 var _aim := Vector2.INF
 var soaked := false
+var _enflamed := 0
+var _reticle := false
 var walking := false
 var running := false
 var trauma_ready := false
@@ -57,6 +60,29 @@ var _cooldown := 0.0
 var _base_damage := 0
 
 
+func _ready() -> void:
+	# Keep the scaled canvas covering the viewport. The equipment panel
+	# and hotbar then keep their original bottom and centre anchors.
+	set_anchors_preset(PRESET_TOP_LEFT)
+	get_node("/root/Preferences").applied.connect(_fit)
+	get_viewport().size_changed.connect(_fit)
+	_fit()
+
+
+func _fit() -> void:
+	var prefs := get_node("/root/Preferences")
+	compact = prefs.values.compact_hud
+	scale = Vector2.ONE * prefs.window_factor()
+	size = get_viewport_rect().size / scale
+	position = Vector2.ZERO
+	var pace := player.get_node("PaceIndicator") as Control
+	pace.pivot_offset = Vector2(0.5 * pace.size.x, -pace.offset_top)
+	pace.scale = scale
+	player.get_node("BlockShield").scale = scale
+	player.get_node("TargetLock").scale = scale
+	queue_redraw()
+
+
 func show_reward(amount: int, leveled_up: bool) -> void:
 	_reward = "+%d XP" % amount
 	if leveled_up:
@@ -69,6 +95,16 @@ func _process(delta: float) -> void:
 	if not visible:
 		return
 	var hint := ""
+	var reticle: bool = player.door != null and player.model.human.drawn_id == Gear.ITEMS.FireboltStaff \
+			and player.health > 0 and not player.spell_ready and not player.target_lock.target \
+			and not player.climb.active and not player.hands_busy
+	if _reticle != reticle:
+		_reticle = reticle
+		queue_redraw()
+	var seconds := ceili(player.enflamed)
+	if seconds != _enflamed:
+		_enflamed = seconds
+		queue_redraw()
 	if player.spell_ready:
 		hint = player.stasis.hint() if player.stasis.armed else _door_hint()
 	var reach: float = player.door.distance if player.door and player.door.armed else 0.0
@@ -77,7 +113,7 @@ func _process(delta: float) -> void:
 		var enemy: CharacterBody3D = player.stasis.target
 		if is_instance_valid(enemy):
 			var point: Vector3 = enemy.get_node("Collision").global_position
-			aim = get_viewport().get_camera_3d().unproject_position(point).round()
+			aim = get_global_transform().affine_inverse() * get_viewport().get_camera_3d().unproject_position(point).round()
 	if hint != _spell_hint or reach != _spell_range or aim != _aim:
 		_aim = aim
 		_spell_hint = hint
@@ -164,15 +200,25 @@ func _equipped() -> void:
 func _draw() -> void:
 	if not limits.x or player.seated:
 		return
+	if _reticle:
+		var center := get_global_transform().affine_inverse() * get_viewport().get_visible_rect().get_center()
+		var color := Color("ffbf57") if values.z >= Firebolt.COST else Color("aba598")
+		for i in 4:
+			var axis := Vector2.RIGHT.rotated(i * PI / 2.0)
+			draw_line(center + axis * 5, center + axis * 10, Style.INK, 3.5, true)
+			draw_line(center + axis * 5, center + axis * 10, color, 1.5, true)
+		draw_circle(center, 1.8, color)
 	draw_set_transform(Vector2(20, size.y - (151 if compact else 190)))
 	_identity()
 	for i in NAMES.size():
 		_meter(i, 53 + i * 21 if compact else 66 + i * 27)
-	if soaked:
+	if soaked or _enflamed > 0:
 		var y := -78 if _reward_time > 0.0 or _subclass_notice > 0.0 or player.progression.save_error != OK else -34
 		draw_rect(Rect2(0, y, 294, 28), Color(Style.INK, 0.94))
-		draw_rect(Rect2(0, y, 3, 28), Style.AQUA)
-		Style.text(self, "Soaked    ·    Stamina recovery −30%", 14, y + 14, 273, 15, Style.AQUA)
+		var tint := Color("ff9f56") if _enflamed else Style.AQUA
+		var message := "Enflamed   ·   %ds   ·   Find water" % _enflamed if _enflamed else "Soaked    ·    Stamina recovery −30%"
+		draw_rect(Rect2(0, y, 3, 28), tint)
+		Style.text(self, message, 14, y + 14, 273, 15, tint)
 	if player.progression.save_error != OK or _reward_time > 0.0 or _subclass_notice > 0.0:
 		_reward_banner()
 	if values.x <= 0 or player.hands_busy:
@@ -276,6 +322,10 @@ func _loadout() -> void:
 	var detail := "%d damage   ·   %.2f s" % [_base_damage, _cooldown]
 	if weapon_action == "Draw":
 		detail = "Stowed   ·   Punch %d" % Melee.DAMAGE
+	elif _weapon == "FireboltStaff" and player.door:
+		detail = "LMB   ·   %d fire   ·   %d mana" % [Firebolt.DAMAGE, Firebolt.COST]
+		if values.z < Firebolt.COST:
+			detail = "Need %d more mana" % (Firebolt.COST - values.z)
 	elif _durability >= 0:
 		detail = "Shield   ·   %d / %d" % [_durability, Gear.MAX_DURABILITY] if _durability else "Shield broken"
 	elif _offhand:

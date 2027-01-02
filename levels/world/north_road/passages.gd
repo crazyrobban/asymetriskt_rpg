@@ -24,6 +24,8 @@ func build(root: Node3D, plan: Route, zone: int, budget: Budget) -> void:
 		await budget.pause()
 		var link := plan.passes[zone - 1]
 		_pass(root, link.origin, 0, link.kind, Route.ZONES[zone].name, Route.ZONES[zone - 1].name)
+		if Route.ZONES[zone].id == &"frostgate":
+			curtain(root, plan, link.origin, 4.65, 3.65)
 	for junction in plan.junctions:
 		if Route.zone_at(junction.position.z) == zone:
 			await budget.pause()
@@ -39,6 +41,36 @@ func build(root: Node3D, plan: Route, zone: int, budget: Budget) -> void:
 				style = "gatehouse"
 			_pass(root, trail.point(Vector2(side * Byway.BORDER, exit_point.y)), -side * PI / 2.0,
 					style, trail.profile.name, Route.ZONES[zone].name)
+
+
+# The cut through the mountains is asymmetric. Follow both sides until
+# the whole wall section disappears into the terrain on this seed.
+static func curtain(parent: Node3D, plan: Route, p: Vector3, join: float, height: float) -> void:
+	var wall := Craft.new()
+	var granite := Color("555766", 0.2)
+	var coping := Color("9199a5", 0.2)
+	var snow := Color("dbe4e9")
+	for side: int in [-1, 1]:
+		var span := 0.0
+		for i in 25:
+			var x := p.x + side * (join + span)
+			if i > 1 and minf(plan.height(x, p.z - 1.1), plan.height(x, p.z + 1.1)) > p.y + height + 1.8:
+				break
+			span += 3.0
+			var pier := Vector3.RIGHT * side * (join + span - 0.3)
+			wall.box(pier + Vector3.UP * (height * 0.5 - 0.85), Vector3(0.63, height + 2.0, 2.16), coping)
+			for j in 2:
+				var cap := pier + Vector3((j * 1.5 - 1.5) * side, height + 0.54, 0)
+				wall.box(cap, Vector3(0.87, 0.85, 1.7), granite)
+				wall.box(cap + Vector3.UP * 0.46, Vector3(0.96, 0.12, 1.86), snow)
+		var mid := Vector3.RIGHT * side * (join + span * 0.5)
+		wall.box(mid + Vector3.UP * (height * 0.5 - 1.0), Vector3(span, height + 2.0, 1.62), granite)
+		wall.box(mid + Vector3.UP * (height - 0.08), Vector3(span, 0.31, 1.91), coping)
+		wall.box(mid + Vector3.UP * (height + 0.14), Vector3(span, 0.13, 1.97), snow)
+		wall.box(mid + Vector3.UP * 0.82, Vector3(span, 0.48, 1.84), coping)
+		Craft.solid(parent, p + mid + Vector3.UP * (height * 0.5 - 0.9),
+				Vector3(span, height + 2.2, 1.88), "FrostgateWall")
+	wall.place(parent, "SnowRampart", p)
 
 
 func _milestone(parent: Node3D, p: Vector3, start: bool) -> void:

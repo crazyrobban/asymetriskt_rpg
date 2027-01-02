@@ -94,13 +94,33 @@ func check_world() -> void:
 		Input.action_press("move_forward")
 	await create_timer(0.47).timeout
 	Input.action_release("move_forward")
+	# Pose updates are interpolated on a different channel from test RPCs.
+	# Everyone must observe the walk before anyone moves on to the doors.
+	if not session.hosting:
+		var wait := create_timer(2.0)
+		while lobby.companions[1].position.distance_to(inn.arrival(0)) < 0.56:
+			if wait.time_left <= 0.0:
+				fail("Peer %d never saw the host walk on seed %d" % [index, lobby.level.world_seed])
+				return
+			await process_frame
+	var moved := player.position.distance_to(start)
+	if session.hosting != (moved > 0.72) or session.hosting == is_equal_approx(yaw, player.orbit.rotation.y):
+		fail("Coupled input on seed %d, peer %d moved %.3f m and turned %.3f" % [
+				lobby.level.world_seed, index, moved, player.orbit.rotation.y - yaw])
+		return
 	if not await sync_pose("independent walk"):
 		return
-	if tab.coins[mine] != Tab.PURSE or not tab.mugs.is_empty() \
-			or session.hosting != (player.position.distance_to(start) > 0.72) \
-			or session.hosting == is_equal_approx(yaw, player.orbit.rotation.y) \
-			or (not session.hosting and lobby.companions[1].position.distance_to(inn.arrival(0)) < 0.56):
-		fail("Remote sale or coupled input")
+	if tab.coins[mine] != Tab.PURSE or not tab.mugs.is_empty():
+		fail("Sale outside the tavern")
+		return
+	await _place(Vector3(0, 0, 6.56))
+	if not await sync_pose("at the doors"):
+		return
+	if mine == buyer:
+		press(KEY_F)
+	await create_timer(1.35).timeout
+	if inn._opening != 1.0 or tab.doors.get("highhaven", 0) != 1:
+		fail("Guest door did not open for everyone")
 		return
 	await _place(Vector3(-1.91, 0, 2.1))
 	if not await sync_pose("race"):
@@ -228,9 +248,14 @@ func check_world() -> void:
 	if tab.mugs.values().count(Tab.Mug.DRINKING) != count:
 		fail("Party did not see each drink")
 		return
+	await create_timer(0.52).timeout
+	for glass in service.glasses.values():
+		if not glass.has_node("Gulp") or glass.get_node("Gulp").bus != &"SFX":
+			fail("A seated drink was silent")
+			return
 	while not tab.mugs.is_empty():
 		await process_frame
-	if not service.glasses.is_empty() or not player.seated:
+	if not service.glasses.is_empty() or not player.seated or get_nodes_in_group("empty_tankards").size() != count:
 		fail("Unfinished mug or unexpected stand")
 		return
 	if not await sync_pose("empty"):

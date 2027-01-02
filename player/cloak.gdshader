@@ -11,6 +11,7 @@ uniform vec3 points[143];
 const int LAST_X = 10;
 const int LAST_Y = 12;
 varying float fold_shadow;
+varying float hem_height;
 
 vec4 cubic(float t) {
 	return vec4(0.,1.,0.,0.) + .5*t*(vec4(-1.,0.,1.,0.) +
@@ -66,6 +67,7 @@ void vertex() {
 	float phase = UV.x*TAU*7. + UV.y*1.36 + clamp(6.*across.z,-.46,.46);
 	float amp = pleat*(.0045 + .003*UV.y + compression*.003);
 	VERTEX = surface + amp*cos(phase)*n;
+	hem_height = VERTEX.y;
 	float derivative = -sin(phase)*amp*TAU*7./float(LAST_X);
 	NORMAL = normalize(cross(down,across+n*derivative));
 	fold_shadow = .93 + .07*cos(phase);
@@ -138,4 +140,8 @@ void fragment() {
 	ALBEDO = albedo_from_swatch(clamp(cloth*fibre,vec3(.01),vec3(.97)));
 	ROUGHNESS = .91-.14*embroidery;
 	SPECULAR = .21+.12*embroidery;
+	float film = max(rain_film(mat3(INV_VIEW_MATRIX) * NORMAL, grain.r), leg_film(hem_height, grain.r));
+	ALBEDO *= 1. - .32 * film;
+	ROUGHNESS -= .56 * film;
+	SPECULAR += .27 * film;
 }

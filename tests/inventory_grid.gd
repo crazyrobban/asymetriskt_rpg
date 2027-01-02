@@ -215,6 +215,9 @@ func check_weapon(item: String, text: String) -> void:
 				"Daggers should have mostly piercing damage and some slashing")
 	elif item == "Mace":
 		expected = 12
+	elif item == "FireboltStaff":
+		check(text.contains("24 fire damage") and text.contains("15 mana") and text.contains("32 m")
+				and text.contains("Left click to cast"), "Staff tooltip missing spell stats")
 	check(total == expected and text.contains("Base damage   %d" % total) and text.contains("6 cells"),
 			"Wrong damage or size for " + item)
 	var cooldowns := {"Sword": "0.70 s", "Mace": "0.96 s", "Dagger": "0.53 s", "SecondDagger": "0.53 s"}

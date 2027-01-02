@@ -77,8 +77,15 @@ func _first_grip() -> void:
 
 func _market() -> void:
 	landmark = road.get_node("Valley/highhaven/KestrelCourt")
+	# Rerolling while hanging carries the previous sprint and jump costs.
+	for tick in 510:
+		if player.stamina.current >= player.stamina.MAXIMUM:
+			break
+		await physics_frame
 	await _walk(0.0, -7.43, true)
 	await _walk(-PI / 2.0, -0.9, true)
+	# A sprint across town can leave too little stamina for a jump.
+	await frames(60)
 	await _walk(0.0, -5.7, false, false)
 	await _first_grip()
 	check(not pose.open_below, "Feet dangled in front of solid timber")

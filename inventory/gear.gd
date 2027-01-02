@@ -42,10 +42,12 @@ const ITEMS := {
 	"InfernalPants": 18 << LEGS, "InfernalBoots": 18 << FEET,
 	"DeathHelm": 20 << HEAD, "Death": 20 << CHEST, "DeathGloves": 20 << HANDS,
 	"DeathPants": 20 << LEGS, "DeathBoots": 20 << FEET,
+	"FireboltStaff": 1 << 62,
 }
 const SHIELD_PARTNERS := ITEMS.Sword | ITEMS.Mace | ITEMS.Axe
 const HEAVY := ITEMS.Greatsword | ITEMS.Greataxe
-const PRIMARY := SHIELD_PARTNERS | HEAVY | ITEMS.Dagger | ITEMS.Staff
+const STAVES := ITEMS.Staff | ITEMS.FireboltStaff
+const PRIMARY := SHIELD_PARTNERS | HEAVY | ITEMS.Dagger | STAVES
 const DAGGER_DAMAGE := {"piercing": 12, "slashing": 3, "blunt": 0}
 const WEAPON_DAMAGE := {
 	ITEMS.Sword: {"piercing": 4, "slashing": 6, "blunt": 0},
@@ -56,6 +58,7 @@ const WEAPON_DAMAGE := {
 	ITEMS.Greatsword: {"piercing": 2, "slashing": 7, "blunt": 1},
 	ITEMS.Greataxe: {"piercing": 0, "slashing": 7, "blunt": 3},
 	ITEMS.Staff: {"piercing": 0, "slashing": 0, "blunt": 10},
+	ITEMS.FireboltStaff: {"piercing": 0, "slashing": 0, "blunt": 10},
 }
 const MAX_DURABILITY := 100
 const LEGACY_SHIELD_MAX := {"RoundShield": 60, "Shield": 120}
@@ -115,7 +118,7 @@ const EXTRA_COLUMNS := {"Brigandine": 16, "Cutthroat": 18, "Nightjar": 20}
 const SLOTS := {
 	"Hat": "Head", "Shirt": "Chest", "Cape": "Back", "Gloves": "Hands",
 	"Pants": "Legs", "Shoes": "Feet", "Sword": "Weapon", "Mace": "Weapon", "Dagger": "Weapon",
-	"Axe": "Weapon", "Greataxe": "Two hands", "Greatsword": "Two hands", "Staff": "Weapon",
+	"Axe": "Weapon", "Greataxe": "Two hands", "Greatsword": "Two hands", "Staff": "Weapon", "FireboltStaff": "Two hands",
 	"Shield": "Off hand", "RoundShield": "Off hand", "SecondDagger": "Off hand", "Torch": "Off hand",
 }
 static var BY_ID := _lookup()
@@ -124,7 +127,7 @@ static var SLOT_MASKS := _slot_masks()
 static var ALL: int = WEAPONS | CLOTHES | SLOT_MASKS.Hat | SLOT_MASKS.Shirt | SLOT_MASKS.Gloves \
 		| SLOT_MASKS.Pants | SLOT_MASKS.Shoes
 const EXTRAS := ["Hat", "Cape", "Sword", "Mace", "Axe", "Dagger", "SecondDagger",
-	"Greatsword", "Greataxe", "Staff", "Torch", "Shield", "RoundShield"]
+	"Greatsword", "Greataxe", "Staff", "Torch", "Shield", "RoundShield", "FireboltStaff"]
 static var PACK_ORDER := ARMOR.keys() + EXTRAS
 const COVERED := {"Shirt": "Body", "Pants": "Legs", "Shoes": "Feet", "Gloves": "Hands"}
 
@@ -137,8 +140,13 @@ const EDGE := 50.0 - .125
 
 var place_drop: Callable
 var relics: Array[String] = []
+# North Road uses a temporary copy of the kit. Each spare is another
+# unworn piece in its matching stack, never a change to the character save.
+var spares: Dictionary[String, int] = {}
 var worn := 0
 var cape_length := Tailoring.MEDIUM
+var hide_helmet := false
+var _display_path := ""
 var dyes: Dictionary[String, int] = {}
 var durability: Dictionary[String, int] = {}
 var ground: Dictionary[String, Vector3] = {}
@@ -149,7 +157,16 @@ var _path := ""
 func _init(character: Dictionary, travel := false) -> void:
 	var saved := {}
 	if character.has("slot"):
-		_path = Slots.slot_path(character.slot).path_join("inventory.json")
+		# A North Road travel kit is temporary. Keep the display preference
+		# with the character without writing the kit back to inventory.json.
+		var folder := Slots.slot_path(character.slot)
+		_display_path = folder.path_join("wardrobe.json")
+		var display := FileAccess.open(_display_path, FileAccess.READ)
+		if display:
+			var json := JSON.new()
+			if json.parse(display.get_as_text()) == OK and json.data is Dictionary:
+				hide_helmet = json.data.get("hide_helmet") is bool and json.data.hide_helmet
+		_path = folder.path_join("inventory.json")
 		var file := FileAccess.open(_path, FileAccess.READ)
 		if file:
 			var data = JSON.parse_string(file.get_as_text())
@@ -249,9 +266,16 @@ static func garment(mask: int, place: String) -> String:
 	return BY_ID.get(id, "")
 
 
+func set_helmet_hidden(hidden: bool) -> bool:
+	if not _display_path.is_empty() and Slots.write_json(_display_path, {"hide_helmet": hidden}) != OK:
+		return false
+	hide_helmet = hidden
+	return true
+
+
 # A preview can change any number of dyes without touching the actual outfit.
 func tailoring(mask: int, changes := {}, length := -1, mend := false) -> int:
-	var packet := 0
+	var packet := Tailoring.HIDE_HELMET if hide_helmet and mask & SLOT_MASKS.Hat else 0
 	for place: String in Tailoring.SHIFTS:
 		var item := garment(mask, place)
 		if item.is_empty():
@@ -318,6 +342,9 @@ func wear_from_hit(shield: String, hurt: bool) -> bool:
 			var item := garment(worn, place)
 			if item and durability[item] > 0:
 				durability[item] -= 1
+				if durability[item] == 0 and spares.get(item, 0) > 0:
+					spares[item] -= 1
+					durability[item] = MAX_DURABILITY
 				changed = true
 	if changed and not _commit(worn, ground, cells):
 		push_warning("Could not save equipment wear.")
@@ -404,7 +431,7 @@ static func item_name(item: String) -> String:
 		return SHIELD_STATS[item].name
 	if ITEMS[item] & WEAPONS:
 		return {"Sword": "Arming sword", "Mace": "Flanged mace", "Axe": "Bearded axe",
-				"SecondDagger": "Off-hand dagger"}.get(item, item)
+				"FireboltStaff": "Firebolt Staff", "SecondDagger": "Off-hand dagger"}.get(item, item)
 	return "Ranger hood" if item == "Hat" else "Brown " + item.to_lower()
 
 
@@ -463,7 +490,16 @@ func _fill_bag() -> void:
 		cells[item] = cell
 
 
+func collect_leather(item: String) -> void:
+	assert(item in SETS.Shirt and _path.is_empty())
+	if durability[item] <= 0:
+		durability[item] = MAX_DURABILITY
+	else:
+		spares[item] = spares.get(item, 0) + 1
+
+
 func recover_drops() -> void:
+	spares.clear()
 	ground.clear()
 	_fill_bag()
 
@@ -548,7 +584,7 @@ func toggle(item: String) -> bool:
 	elif not valid_loadout(equipped):
 		var main := main_hand(worn)
 		var off := off_hand(worn)
-		if bit == ITEMS.Torch and main & (HEAVY | ITEMS.Staff):
+		if bit == ITEMS.Torch and main & (HEAVY | STAVES):
 			equipped = (worn & ~WEAPONS) | bit
 		elif bit & SECONDARY or (bit == ITEMS.Staff and main == ITEMS.Sword):
 			equipped = (worn & ~WEAPONS) | main | bit
@@ -586,7 +622,7 @@ func _drop_point(origin: Vector3, heading: float) -> Vector3:
 	# positions for a full pack. Stagger short rows towards the interior.
 	if not place_drop.is_valid() and minf(absf(origin.x), absf(origin.z)) > EDGE - REACH:
 		# Use the narrow strip between the player and the edge, too. This
-		# leaves room for all 74 pouches without enlarging pickup range.
+		# leaves room for the whole pack without enlarging pickup range.
 		var outward := Vector3(signf(origin.x), 0, signf(origin.z))
 		var anchor := (origin + outward * BUNDLE_GAP).clamp(Vector3(-EDGE, 0, -EDGE), Vector3(EDGE, 0, EDGE))
 		var pitch := BUNDLE_GAP + .001

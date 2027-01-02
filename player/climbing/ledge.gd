@@ -3,6 +3,7 @@ extends RefCounted
 ## Camera barriers, tree trunks, enemies and invisible map edges stay off limits.
 
 const REACH := 1.94
+const MIN_LIP := 0.32
 const CLEARANCE := 0.41
 const STEP_IN := 0.58
 const HAND_SPAN := 0.32
@@ -65,7 +66,7 @@ func catch_from(player, body: StaticBody3D, surface: Vector3, outward: Vector3) 
 	var feet: Vector3 = player.global_position
 	var edge := feet - outward * outward.dot(feet - surface)
 	var inside := edge - outward * 0.14
-	var hit := _ray(player, inside + Vector3.UP * REACH, inside + Vector3.UP * 0.32)
+	var hit := _ray(player, inside + Vector3.UP * REACH, inside + Vector3.UP * MIN_LIP)
 	if hit.get("collider") != body or hit.normal.y < 0.98:
 		return false
 	edge.y = hit.position.y

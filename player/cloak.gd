@@ -76,13 +76,14 @@ func refinish(treatment: int) -> void:
 
 func tailor(family: int, gear: int, cloth := 0) -> void:
 	_contact.hip_gear(Vector3.ZERO, Vector3.ZERO, 0.0)
-	_backed = bool(gear & (Gear.HEAVY | Gear.ITEMS.Staff | Gear.SHIELDS))
+	_backed = bool(gear & (Gear.HEAVY | Gear.STAVES | Gear.SHIELDS))
 	_contact.shield = bool(gear & Gear.SHIELDS)
 	_contact.paired_daggers = bool(gear & Gear.ITEMS.SecondDagger)
 	if not _backed:
 		_contact.tension = 0.0
 	var treatment := Tailoring.read(cloth, "Cape")
 	var cut := Tailoring.cut(cloth)
+	_contact.long_cloak = cut == Tailoring.LONG
 	if family == _contact.family and treatment == _treatment and cut == length:
 		return
 	_contact.family = family
@@ -142,6 +143,7 @@ func advance(delta: float, speed: float, floor_y: float, stow := 0.0,
 	# completed steps feed back into the integrator. Between those steps
 	# display a short prediction with the *current* shoulder pins.
 	var air := frame.basis.inverse() * Wind.at(_rig) * wind_response
+	air *= lerpf(0.39, 1.0, smoothstep(0.0, 1.6, speed))
 	_pending += delta
 	points = _solved
 	while _pending >= STEP - 0.0000001:

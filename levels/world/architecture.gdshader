@@ -1,5 +1,6 @@
 shader_type spatial;
 #include "relief.gdshaderinc"
+#include "weather/bridge_film.gdshaderinc"
 
 // Each building stays opaque. Vertex alpha selects the finish; only the
 // lanterns, log ends and inset panes need UVs. Other faces use metres.
@@ -157,9 +158,15 @@ void fragment() {
 		relief = 0.011 * grit;
 	}
 	base *= mix(0.603, 1.0, smoothstep(-0.15, 1.18, p.y + stain * 0.6));
+	if (bridge_rain.y > 0.0 && tag > 0.1 && tag < 0.77) {
+		vec3 position = (MODEL_MATRIX * vec4(p, 1.0)).xyz;
+		wet_surface(position, face.y, dot(NORMAL, VIEW), stain + grit, length(VERTEX), base, matte, relief);
+	}
 	float detail = 1.0 - smoothstep(13.0, 49.0, -VERTEX.z);
 	NORMAL = relief_normal(VERTEX, NORMAL, relief * detail);
 	ALBEDO = OUTPUT_IS_SRGB ? base : pow(max(base, vec3(0.0)), vec3(2.2));
+	// Lamp panes should recede with the masonry in haze.
+	glow = max(glow, vec3(0.)) * (1. - .81 * smoothstep(24., 86., length(VERTEX)));
 	EMISSION = OUTPUT_IS_SRGB ? glow : pow(glow, vec3(2.2));
 	ROUGHNESS = matte;
 }

@@ -286,4 +286,14 @@ func shrub() -> ArrayMesh:
 		var out := Vector3.RIGHT.rotated(Vector3.UP, i * 2.4)
 		var p := out * 0.42 + Vector3.UP * _rng.randf_range(0.17, 0.47)
 		_sprays(plant, p, Vector3(0.74, 0.88, 0.74), Color("9bb05d"), 7)
-	return _finish(plant, LEAVES)
+	# Leave woody forks when a fire has consumed the leaves.
+	for i in 6:
+		var out := Vector3.RIGHT.rotated(Vector3.UP, i * 2.4)
+		var elbow := out * 0.26 + Vector3.UP * 0.23
+		var end := out * 0.48 + Vector3.UP * (0.62 + 0.18 * cos(i * 3.8))
+		_limb(plant, Vector3.DOWN * 0.07, elbow, 0.042, 0.028, BARK, 4)
+		_limb(plant, elbow, end, 0.028, 0.009, BARK, 4)
+		_limb(plant, elbow, end.rotated(Vector3.UP, 0.47) - Vector3.UP * 0.17, 0.019, 0.006, BARK, 3)
+	var mesh := _finish(plant, LEAVES)
+	mesh.surface_get_material(0).set_shader_parameter("shrub", true)
+	return mesh

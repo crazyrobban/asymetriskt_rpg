@@ -178,6 +178,9 @@ func refresh(turn := false) -> void:
 	_error = ""
 	var slot := Gear.slot(item)
 	var cloth := _gear.tailoring(mask, changes, length, _mend)
+	if slot == "Hat":
+		# The tailor needs to show the dye, even on a hidden helmet.
+		cloth &= ~Cloth.HIDE_HELMET
 	_icon = _board.get_node(item).dyed_icon(_dye(), Cloth.LENGTHS[length])
 	var actual := Cloth.grade(cloth, slot)
 	# Samples override the portrait only, even when a repair is queued.

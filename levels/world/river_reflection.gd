@@ -11,6 +11,7 @@ const Spray := preload("res://levels/world/splash.tscn")
 const MAX_RINGS := 4
 const LIFETIME := 1.38
 
+var extent := 0.0
 var bounds: Array[AABB] = []
 var _surface: ShaderMaterial
 var _rings := PackedVector4Array()
@@ -33,6 +34,7 @@ func _ready() -> void:
 
 func reset_rivers() -> void:
 	bounds.clear()
+	extent = 0.0
 	_surface = null
 	for spray in _sprays:
 		spray.emitting = false
@@ -46,6 +48,7 @@ func include_river(stream: MeshInstance3D) -> void:
 	# All streams lie on one plane. Share their view, material and wake
 	# buffer so a step costs one uniform update regardless of river count.
 	var region := (stream.global_transform * stream.get_aabb()).grow(DISTANCE + 4.0)
+	extent = stream.get_aabb().end.x
 	bounds.append(region)
 	stream.tree_exiting.connect(_remove_river.bind(region), CONNECT_ONE_SHOT)
 	if not _surface:
