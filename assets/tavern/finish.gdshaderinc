@@ -1,4 +1,7 @@
 #include "res://player/skin/palette.gdshaderinc"
+#ifdef STREET_WEAR
+#include "res://assets/havens/wet_cloth.gdshaderinc"
+#endif
 
 // UV is measured in metres. UV2 contains baked occlusion and a signed
 // cloth weight. Packed finish numbers match tools/market/mesh and tavern/craft.
@@ -208,4 +211,7 @@ void fragment() {
 	RIM = rim;
 	RIM_TINT = .72;
 	EMISSION = albedo_from_swatch(max(vec3(0.),glow));
+#ifdef STREET_WEAR
+	wet_cloth(ALBEDO, ROUGHNESS, SPECULAR, METALLIC, (mat3(INV_VIEW_MATRIX) * NORMAL).y);
+#endif
 }

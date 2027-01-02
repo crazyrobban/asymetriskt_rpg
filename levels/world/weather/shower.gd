@@ -3,8 +3,10 @@ extends RefCounted
 const Geometry := preload("res://levels/world/geometry.gd")
 const Reflection := preload("res://levels/world/river_reflection.gd")
 const Forecast := preload("res://levels/world/weather/forecast.gd")
+const Cover := preload("res://levels/world/weather/rain_cover.gd")
 const GROUND := &"weather_ground"
 
+var cover: Cover
 var drops: MeshInstance3D
 var patter := AudioStreamPlayer.new()
 var _gain := 0.0
@@ -12,7 +14,7 @@ var _dry := true
 var _material := ShaderMaterial.new()
 
 
-func _init(camera: Camera3D) -> void:
+func _init(camera: Camera3D, player: CharacterBody3D) -> void:
 	var mesh := Geometry.new()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 9327
@@ -23,6 +25,7 @@ func _init(camera: Camera3D) -> void:
 	drops = mesh.place(camera, "Shower")
 	_material.shader = preload("res://levels/world/weather/shower.gdshader")
 	drops.material_override = _material
+	cover = Cover.new(_material, player)
 	drops.extra_cull_margin = 18.0
 	drops.layers = Reflection.DETAIL_MASK
 	drops.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -33,12 +36,17 @@ func _init(camera: Camera3D) -> void:
 	camera.add_child(patter)
 
 
-func apply(forecast: Forecast) -> void:
-	drops.visible = forecast.exposed()
+func apply(forecast: Forecast, enclosed: bool) -> void:
+	# A roof over a character only shelters that part of the street.
+	# Fully enclosed interiors and caves have their own presentation.
+	drops.visible = forecast.rain > Forecast.THRESHOLD and not enclosed
 	if drops.visible:
+		var camera := drops.get_viewport().get_camera_3d()
+		if camera:
+			cover.update(camera, _material)
 		_material.set_shader_parameter("strength", forecast.rain)
 	# Smooth the threshold at doorways and stop the mixer when dry.
-	var level := forecast.rain * (0.12 if forecast.sheltered else 1.0)
+	var level := forecast.rain * (0.12 if enclosed else 0.58 if forecast.sheltered else 1.0)
 	_gain = move_toward(_gain, level, drops.get_process_delta_time() * 1.6)
 	if _gain > 0.001:
 		patter.volume_linear = _gain * 0.24

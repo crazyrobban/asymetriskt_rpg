@@ -82,9 +82,14 @@ func check_shelters(road: Node) -> void:
 		check(road.player.is_on_floor() and absf(road.player.position.y - point.y) < 0.16,
 				"Could not stand inside the " + place)
 		check(road.weather.sheltered and road.weather.rain > 0.9 and not road.player.soaked
-				and not road.shower.drops.visible, "Rain fell inside the " + place)
+				and road.shower.drops.visible, "A sheltered player stopped the surrounding rain at " + place)
+		var cover = road.shower.cover
+		var cell := Vector2i((Vector2(point.x, point.z) / cover.CELL).floor()) - Vector2i(cover.corner)
+		check(cover.heights.get_pixelv(cell).r > point.y + 1.8, "Missing rain cover on " + place)
 		var outside := point + Vector3.BACK * (8.5 if place == "barn" else 5.0)
 		await Visit.at(road, outside)
+		cell = Vector2i((Vector2(outside.x, outside.z) / cover.CELL).floor()) - Vector2i(cover.corner)
+		check(cover.heights.get_pixelv(cell).r < outside.y + 1.8, "No rain beside " + place)
 		check(road.weather.exposed() and road.player.soaked and road.shower.drops.visible,
 				"No rain after leaving the " + place)
 

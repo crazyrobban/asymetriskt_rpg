@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode cull_disabled, diffuse_burley;
 #include "res://assets/havens/fade.gdshaderinc"
 #include "res://player/skin/palette.gdshaderinc"
+#include "res://assets/havens/wet_cloth.gdshaderinc"
 
 uniform vec3 skin : source_color;
 uniform vec3 hair : source_color;
@@ -27,4 +28,5 @@ void fragment() {
 	METALLIC = .44 * metal;
 	ROUGHNESS = .77 - .32 * metal;
 	SPECULAR = .23 + .32 * metal;
+	wet_cloth(ALBEDO, ROUGHNESS, SPECULAR, METALLIC, (mat3(INV_VIEW_MATRIX) * NORMAL).y);
 }

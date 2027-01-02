@@ -18,6 +18,8 @@ var _trail := Vector3.ZERO
 var _plants := preload("res://levels/world/vegetation.gd").Library.new()
 var _canopy_time := 0.0
 var _canopy_origin := Vector3.INF
+var _resident_tick := 0.0
+var _residents_dry := true
 var _covered: Dictionary[int, bool] = {}
 var _airborne: MeshInstance3D
 @onready var _tracks := preload("res://levels/world/tracks.gd").new()
@@ -42,7 +44,7 @@ func _ready() -> void:
 	sky.sky_material = material
 	$WorldEnvironment.environment.sky = sky
 	day = Day.new($WorldEnvironment.environment, $Sun)
-	shower = Shower.new($Player/Orbit/Shoulder/Camera3D)
+	shower = Shower.new($Player/Orbit/Shoulder/Camera3D, player)
 	for argument in OS.get_cmdline_user_args():
 		if not party_seed and argument.begins_with("--weather="):
 			_forecast_preview = argument.trim_prefix("--weather=")
@@ -95,6 +97,7 @@ func generate(value: int) -> void:
 	$RiverReflection.reset_rivers()
 	_daylight(value)
 	day.sunrise()
+	shower.cover.reset()
 	weather.start(value, _forecast_preview)
 	await _build(value)
 	player.transform = spawn
@@ -113,7 +116,7 @@ func _weather_at(seconds: float, z: float, indoors := 0.0, darkness := 0.0, unde
 	var under_roof: bool = _covered.get(player.get_instance_id(), false)
 	weather.sample(seconds, indoors >= 0.5 or underground or under_roof)
 	day.illuminate(z, indoors, darkness, weather.clouds, weather.rain)
-	shower.apply(weather)
+	shower.apply(weather, indoors >= 0.5 or underground)
 	var surface: ShaderMaterial = $RiverReflection._surface
 	if surface and surface.get_shader_parameter("rain") != weather.rain:
 		surface.set_shader_parameter("rain", weather.rain)
@@ -160,6 +163,34 @@ func _brush_grass(delta: float) -> void:
 	_plants.bend(actors, delta)
 
 
+func _rain_on_residents(delta: float) -> void:
+	if _residents_dry and weather.rain == 0.0:
+		return
+	_resident_tick += delta
+	if _resident_tick < 0.21:
+		return
+	var space := get_world_3d().direct_space_state
+	var ray := PhysicsRayQueryParameters3D.create(Vector3.ZERO, Vector3.UP, 1, [player.get_rid()])
+	_residents_dry = true
+	for human: Node3D in get_tree().get_nodes_in_group(&"weather_residents"):
+		if human.get_world_3d() != get_world_3d():
+			continue
+		var strength := weather.rain
+		if strength > 0.0:
+			ray.from = human.global_position + Vector3.UP * 1.58
+			ray.to = ray.from + Vector3.UP * 36.0
+			if not space.intersect_ray(ray).is_empty():
+				strength = 0.0
+		# Newly streamed residents should already match the street.
+		if not human.has_meta(&"was_outside"):
+			human.wetness = minf(strength, weather.wetness)
+			human.set_meta(&"was_outside", true)
+		human.rainfall(strength, _resident_tick)
+		if human.wetness > 0.0:
+			_residents_dry = false
+	_resident_tick = 0.0
+
+
 func _rain_on_party(delta: float) -> void:
 	# A companion may be outdoors while we are at the bar. Sample actual
 	# cover infrequently, including awnings and enterable outbuildings.
@@ -198,6 +229,7 @@ func _rain_on_party(delta: float) -> void:
 func _process(delta: float) -> void:
 	_brush_grass(delta)
 	_rain_on_party(delta)
+	_rain_on_residents(delta)
 	$HUD.visible = not escape_menu.visible and not inventory.screen.visible
 	if $HUD.visible:
 		$HUD/Travel.face(player.orbit.rotation.y)

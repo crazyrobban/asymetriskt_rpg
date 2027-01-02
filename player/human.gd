@@ -31,6 +31,7 @@ var _look: Dictionary
 var _muscle_tone := 0.0
 var cloak: Cloak
 var wetness := 0.0
+var rain_layers: Array[MeshInstance3D] = []
 var _film := 0.0
 var cinders: Cinders
 var sword: Node3D = Sword.instantiate()
@@ -333,6 +334,8 @@ func rainfall(strength: float, delta: float) -> void:
 
 func _wet_gear() -> void:
 	_wardrobe.wet(_film)
+	for layer in rain_layers:
+		layer.set_instance_shader_parameter(&"rain_wetness", _film)
 	if cloak:
 		cloak.set_instance_shader_parameter(&"rain_wetness", _film)
 
