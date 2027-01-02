@@ -27,7 +27,7 @@ Open `project.godot` in Godot 4.8 and press **F5**. Choose [North Road](#north-r
 | 1 | Ready [Dimension Door](#dimension-door) or cancel it (Mage only) |
 | 2 | Ready [Stasis](#stasis) or cancel it (Mage only) |
 | C | Toggle [sneaking](docs/screenshots/sneaking.png) for any class |
-| Space | [Jump](docs/screenshots/rogue-jump.png) as a Rogue or vault a low farm fence as a Warrior or Mage |
+| Space | [Jump](docs/screenshots/rogue-jump.png) for 30 stamina as a Rogue or vault a low farm fence as a Warrior or Mage |
 | A / D on a ledge | [Move along the rim](#rogue-climbing) as a Rogue |
 | Space on a ledge | Pull up onto the roof |
 | Away + Space on wall contact | Kick off toward a higher ledge |
@@ -42,9 +42,9 @@ Open `project.godot` in Godot 4.8 and press **F5**. Choose [North Road](#north-r
 | Right mouse button | Hold to [raise both arms](docs/screenshots/unarmed-guard.png) and [reduce incoming damage](#shield-blocking). A [shield](docs/screenshots/blocking.png) appears below your character while blocking. |
 | Esc | Close a character page, open or close the [game menu](docs/screenshots/escape-menu.png) during play, or go back in menus |
 
-Start at a jog. Press **V** to walk or press it again to jog. Stopping, sprinting or sneaking preserves your pace. Hold **Shift** to lean into a sprint. Running out of stamina drops you back to your selected pace until you recover 20 stamina.
+Start at a jog (3.4 m/s). Press **V** to walk at 1.35 m/s or press it again to jog. Stopping, sprinting or sneaking preserves your pace. Hold **Shift** to lean into a sprint. Running out of stamina drops you back to your selected pace until you recover 20 stamina.
 
-As a Warrior or Mage, face a low farm fence at arm’s length and tap **Space**. You need clearance above the rail and a clear landing. Rogues can jump freely and take off again immediately on landing. [See the changes in motion](docs/playtest.md).
+As a Warrior or Mage, face a low farm fence at arm’s length and tap **Space**. You need clearance above the rail and a clear landing. A Rogue needs 30 stamina to jump. Pick your direction and pace before takeoff. Steering or holding **Shift** in midair leaves your path unchanged. You can jump again as soon as you land with enough stamina. Wall kicks and ledge climbs cost no extra stamina. [See the changes in motion](docs/playtest.md).
 
 [Compare walking and sneaking](docs/screenshots/player-movement.mp4) for all three classes. Walking rolls from heel to toe, with the opposite arm swinging forward. Press **C** to shift your weight, bend your knees and take shorter steps on the balls of your feet. Both gaits adjust to your height, speed, turns and the slope underfoot.
 

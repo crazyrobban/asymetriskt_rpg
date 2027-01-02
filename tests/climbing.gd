@@ -61,6 +61,7 @@ func until(move: int, n := 110) -> bool:
 
 func place(point: Vector3, yaw := 0.0) -> void:
 	player.climb.reset()
+	player.stamina.current = player.stamina.MAXIMUM
 	player.position = point + Vector3.UP * 0.04
 	player.velocity = Vector3.ZERO
 	player.orbit.rotation.y = yaw

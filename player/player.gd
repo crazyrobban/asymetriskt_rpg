@@ -12,6 +12,7 @@ const MANA_DELAY := 2.0
 const ORDINARY_BLOCK := 50
 # Scale launch speed and gravity together to preserve the Rogue's reach.
 const JUMP_RATE := 1.32
+const JUMP_COST := 30.0
 const SPRINT_COST := 8.0
 const SPRINT_RECOVER := 20.0
 const Gear := preload("res://inventory/gear.gd")
@@ -84,7 +85,7 @@ var is_blocking: bool:
 		return item.is_empty() or gear.durability[item] > 0
 
 @export var walk_speed := 3.4
-@export var slow_walk_speed := 1.8
+@export var slow_walk_speed := 1.35
 @export var sneak_speed := 1.65
 @export var sprint_speed := 6.5
 @export var jump_speed := 5.0
@@ -93,7 +94,6 @@ var is_blocking: bool:
 
 @onready var hud := $HUD
 @onready var target_lock := $TargetLock
-@onready var _capsule: CapsuleShape3D = $Collision.shape
 @onready var orbit: Node3D = $Orbit
 @onready var _orbit_height := orbit.position.y
 @onready var shoulder: SpringArm3D = $Orbit/Shoulder
@@ -405,7 +405,12 @@ func _physics_process(delta: float) -> void:
 	target_lock.validate()
 	if door:
 		_advance_spells(delta)
+	_move_player(delta)
+	# Check the balance at the time of input, before this tick's recovery.
 	stamina.advance(delta, soaked)
+
+
+func _move_player(delta: float) -> void:
 	if seated:
 		attack.advance(delta)
 		return
@@ -462,7 +467,7 @@ func _physics_process(delta: float) -> void:
 	var direction := orbit.basis * Vector3(axis.x, 0, axis.y)
 	if stamina.current >= SPRINT_RECOVER:
 		_winded = false
-	var sprinting := not (_winded or hands_busy or striking or dodge.active or _sneak_enabled) \
+	var sprinting := is_on_floor() and not (_winded or hands_busy or striking or dodge.active or _sneak_enabled) \
 			and health > 0 and not axis.is_zero_approx() and Input.is_action_pressed("sprint") \
 			and stamina.current > 0.0
 	var speed := slow_walk_speed if slow_walk_enabled else walk_speed
@@ -470,14 +475,11 @@ func _physics_process(delta: float) -> void:
 		speed = sneak_speed
 	elif sprinting:
 		speed = sprint_speed
-	# Keep the existing horizontal range of jumps between authored ledges.
-	# The body covers the same arc in less time, including the run-up from
-	# rest. Never apply the extra pace to walking off an edge or wall kicks.
+	# Choose the arc once, on the ground. Wall kicks and ledge grabs
+	# consume traversal input separately from a normal jump.
 	var launching := is_on_floor() and health > 0 and not hands_busy and not focusing \
 			and not dodge.active and not striking and _controls_enabled and model.base_class == "Rogue" \
-			and Input.is_action_just_pressed("jump")
-	var jump_rate := JUMP_RATE if launching or jumping else 1.0
-	# Stop immediately, even at full sprint. Gravity still applies in midair.
+			and Input.is_action_just_pressed("jump") and stamina.spend(JUMP_COST)
 	var horizontal := Vector3.ZERO
 	if focusing:
 		velocity = Vector3.ZERO
@@ -486,11 +488,20 @@ func _physics_process(delta: float) -> void:
 	if dodge.active:
 		# A blink crosses its full distance in one swept movement, so walls still stop it.
 		horizontal = slide / delta
+	elif not is_on_floor():
+		# Carry the result of the last collision. Never restore momentum
+		# lost against a wall or steer when the camera or lock target turns.
+		horizontal = Vector3(velocity.x, 0, velocity.z)
+	elif launching:
+		# Space and a direction on the same tick must still reach a ledge.
+		if target_lock.target:
+			direction = Vector3(axis.x, 0, axis.y).rotated(Vector3.UP, target_lock.heading())
+			target_lock.stop()
+		horizontal = direction * speed * JUMP_RATE
 	elif target_lock.target and not striking:
 		horizontal = target_lock.walk(axis, speed, delta)
 	elif not striking:
-		horizontal = Vector3(velocity.x, 0, velocity.z).move_toward(
-			direction * speed * jump_rate, acceleration * jump_rate * jump_rate * delta)
+		horizontal = Vector3(velocity.x, 0, velocity.z).move_toward(direction * speed, acceleration * delta)
 	velocity.x = horizontal.x
 	velocity.z = horizontal.z
 	if not is_on_floor():
@@ -543,9 +554,11 @@ func _physics_process(delta: float) -> void:
 	var normal := get_floor_normal() if is_on_floor() else Vector3.UP
 	model.animate_motion(pace, delta, jumping, sneaking,
 			attack.pose_progress(drawn), is_blocking, attack.move, motion, dodge, normal)
-	# On a slope the capsule touches uphill from its centre. Bring the
-	# soles down to the plane under the centre without moving the collider.
-	model.position.y -= _capsule.radius * (1.0 / maxf(0.89, normal.y) - 1.0)
+	# The capsule contacts uphill of its centre, but after a slide the
+	# actual gap can be smaller. Follow the surface under the feet.
+	if normal.y < 0.999:
+		var plane := footsteps.ground_plane()
+		model.position.y -= clampf(plane.distance_to(global_position) / maxf(0.89, plane.normal.y), 0.0, 0.04)
 	footsteps.sync(model, pace, sneaking, is_on_floor() and not dodge.active and _controls_enabled)
 	if drawn:
 		attack.strike_with_weapon(self, previous, weapon.global_transform, delta)

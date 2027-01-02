@@ -41,10 +41,11 @@ func run() -> void:
 		check_breath(model)
 		check_crouch(model)
 		var walk := cycle(model, 3.4, false)
+		var slow := cycle(model, 1.35, false)
+		check(slow.y < walk.y and slow.z <= 7 and slow.z < walk.z,
+				"Relaxed walk should lower rise and keep a natural number of steps")
 		if model.appearance.gender == "Female":
 			cycle(model, 1.8, false)
-			var slow := cycle(model, 1.35, false)
-			check(slow.y < walk.y and slow.z < walk.z, "Short steps should reduce rise and cadence")
 		var quiet := cycle(model, 1.65, true)
 		var run_height := cycle(model, 6.5, false)
 		check(quiet.x < walk.x - 0.1 and quiet.y < walk.y, role + " sneak should stay lower and bob less")

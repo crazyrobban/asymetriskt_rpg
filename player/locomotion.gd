@@ -175,6 +175,10 @@ func _pace(speed: float, delta: float, velocity: Vector3, scale: Vector3) -> voi
 	# At full pace the stride lengthens and there is a short flight phase.
 	# Sideways travel calls for a quicker, shorter step to keep the feet apart.
 	var length := lerpf(0.36, 0.95, smoothstep(0.0, WALK_SPEED, speed))
+	# Relax the walk by keeping a natural step length at 1.35 m/s.
+	# Contacts, shoe sounds and arm swings all use this distance.
+	var relaxed := 0.71 * smoothstep(0.0, 1.35, speed)
+	length = lerpf(maxf(length, relaxed), length, smoothstep(0.05, 0.2, _grade))
 	length = lerpf(length, 1.435, _run)
 	length -= 0.095 * jog * (1.0 - sprint)
 	length = lerpf(length, 0.41 + 0.30 * smoothstep(0.0, SNEAK_SPEED, speed), _low)
@@ -419,7 +423,8 @@ func _roll_angle(leg: Leg, flight: float) -> float:
 func _lower_body(model, shift: Vector3, wave: float, delta: float) -> void:
 	# Sink into the leading knee after contact, rise over the planted foot.
 	# Running reaches its lowest point at mid-stance, then leaves the floor.
-	var dip := 0.05 + 0.025 * cos(2.0 * wave + 0.174)
+	var bounce := lerpf(0.014, 0.025, smoothstep(0.25, 0.80, _pace_ratio))
+	var dip := 0.05 + bounce * cos(2.0 * wave + 0.174)
 	# Rise onto a straighter supporting leg. A short, slow step needs
 	# less knee compression than a full stride at the same gait weight.
 	var landing := 0.020 + 0.025 * _pace_ratio + (0.001 + 0.020 * _pace_ratio) * cos(2.0 * wave + 0.61)

@@ -9,7 +9,7 @@ var failed := false
 
 func _initialize() -> void:
 	run.call_deferred()
-	create_timer(35.0).timeout.connect(func(): quit(1))
+	create_timer(65.0).timeout.connect(func(): quit(1))
 
 
 func check(ok: bool, message: String) -> void:
@@ -43,11 +43,13 @@ func run() -> void:
 		await scene_changed
 		await frames(5)
 		await check_jump(current_scene.player, role == "Rogue")
+		if role == "Rogue":
+			await check_takeoff(current_scene.player)
 		await check_sneak(current_scene.player, role == "Rogue")
 		await check_walk(current_scene.player)
 		await check_sprint(current_scene.player)
 	if not failed:
-		print("PASS: Rogue-only jumps, landing, V walk toggle, C toggle, sneak poses, speed and detection range for all classes")
+		print("PASS: Rogue-only jumps, locked flight, stamina limits, landing, V walk toggle, C toggle, sneak poses, speed and detection range for all classes")
 	await preload("res://tests/audio_cleanup.gd").drain(self)
 	quit(1 if failed else 0)
 
@@ -57,7 +59,8 @@ func check_jump(player: CharacterBody3D, rogue: bool) -> void:
 	await frames(14)
 	key(KEY_SPACE, false)
 	if not rogue:
-		check(player.is_on_floor() and not player.jumping, "Only Rogues may jump")
+		check(player.is_on_floor() and not player.jumping and player.stamina.current == 100,
+				"Only Rogues may spend stamina on a jump")
 		return
 	check(player.jumping and player.position.y > 0.6, "Space should launch a Rogue")
 	check(player.model.left_thigh.rotation.x > 1.0, "Airborne knee should tuck")
@@ -76,6 +79,8 @@ func check_jump(player: CharacterBody3D, rogue: bool) -> void:
 	key(KEY_SPACE, false)
 	check(player.jumping, "Rogue should jump again after landing")
 	await frames(75)
+	# Exercise the full sequence of consecutive jumps with a fresh bar.
+	player.stamina.current = player.stamina.MAXIMUM
 	for attempt in 3:
 		if attempt == 1:
 			key(KEY_W, true)
@@ -94,6 +99,53 @@ func check_jump(player: CharacterBody3D, rogue: bool) -> void:
 		check(peak > 1.26 and peak < 1.37 and ticks < 52, "Jump height or air time changed")
 	key(KEY_W, false)
 	await frames(16)
+	player.stamina.current = player.stamina.MAXIMUM
+
+
+func check_takeoff(player: CharacterBody3D) -> void:
+	await process_frame
+	player.stamina.current = 29.99
+	key(KEY_SPACE, true)
+	await frames(2)
+	key(KEY_SPACE, false)
+	check(player.is_on_floor() and player.stamina.current >= 29.99, "Jump below 30 stamina")
+	for pace in [0.0, player.slow_walk_speed, player.walk_speed, player.sprint_speed]:
+		player.stamina.current = 100.0
+		player.slow_walk_enabled = pace == player.slow_walk_speed
+		if pace:
+			Input.action_press("move_forward")
+		if pace == player.sprint_speed:
+			Input.action_press("sprint")
+		await frames(20)
+		await process_frame
+		player.stamina.current = 30.0
+		key(KEY_SPACE, true)
+		await frames(2)
+		key(KEY_SPACE, false)
+		var launched := player.velocity.slide(Vector3.UP)
+		check(player.jumping and is_equal_approx(launched.length(), pace * player.JUMP_RATE)
+				and player.stamina.current == 0.0, "Takeoff cost or speed at %s" % pace)
+		Input.action_release("move_forward")
+		Input.action_release("sprint")
+		await frames(4)
+		check(player.velocity.slide(Vector3.UP).is_equal_approx(launched), "Release braked in midair")
+		player.orbit.rotation.y += 0.77
+		Input.action_press("move_right")
+		Input.action_press("sprint")
+		key(KEY_SPACE, true)
+		await frames(12)
+		key(KEY_SPACE, false)
+		check(player.velocity.slide(Vector3.UP).is_equal_approx(launched)
+				and player.stamina.current == 0.0, "Air control changed the launch vector")
+		Input.action_release("sprint")
+		await frames(42)
+		check(player.is_on_floor() and player.velocity.dot(player.orbit.basis.x) > 1.0,
+				"Landing did not restore movement")
+		Input.action_release("move_right")
+		await frames(15)
+	player.slow_walk_enabled = false
+	player.orbit.rotation.y = 0.0
+	player.stamina.current = player.stamina.MAXIMUM
 
 
 func check_sneak(player: CharacterBody3D, rogue: bool) -> void:
@@ -147,7 +199,7 @@ func check_walk(player: CharacterBody3D) -> void:
 	key(KEY_V, true)
 	await frames(19)
 	key(KEY_V, false)
-	check(is_equal_approx(-player.velocity.z, player.slow_walk_speed) and player.slow_walk_speed < player.walk_speed,
+	check(is_equal_approx(-player.velocity.z, player.slow_walk_speed) and player.slow_walk_speed < 1.6 and player.walk_speed == 3.4 and player.sprint_speed == 6.5,
 		"V should slow forward movement without releasing W")
 	check(not player.sneaking and is_zero_approx(player.model.crouch) and not indicator.visible,
 			"Walking should stay upright without a popup")

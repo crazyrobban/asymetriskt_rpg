@@ -66,6 +66,7 @@ func retry(street: bool) -> void:
 	player.dodge.clear_taps()
 	player.dodge.move = 0
 	player.target_lock.clear()
+	player.stamina.current = player.stamina.MAXIMUM
 	player.velocity = Vector3.ZERO
 	player.position = Vector3.UP * (Court.DECK + 0.025) if checkpoint else spawn.origin
 	player.reset_traversal()

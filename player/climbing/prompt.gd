@@ -91,7 +91,10 @@ static func draw(canvas: Control, player, entry := "") -> void:
 			if not player.climb.near_edge and entry:
 				var key := ("W" if entry == "Catch" else entry) + " + Space"
 				var help := "Catch the ledge" if entry == "Catch" else "Jump to red wall"
-				if player.sneaking or (player.slow_walk_enabled and not Input.is_action_pressed("sprint")):
+				if player.stamina.current < player.JUMP_COST:
+					key = "Wait"
+					help = "Need 30 stamina"
+				elif player.sneaking or (player.slow_walk_enabled and not Input.is_action_pressed("sprint")):
 					key = "C" if player.sneaking else "V"
 					help = "Use normal pace"
 				canvas.draw_set_transform(Vector2(mid - 141, y))

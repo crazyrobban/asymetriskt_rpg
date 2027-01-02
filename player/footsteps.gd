@@ -80,7 +80,7 @@ func _ground_at(point: Vector3, depth := 0.48) -> Dictionary:
 
 
 func ground_plane() -> Plane:
-	# Remote avatars have no CharacterBody3D from which to read the floor.
+	# Probe under the centre of the avatar, including remote companions.
 	var hit := _ground_at(global_position)
 	if hit.is_empty():
 		return Plane(Vector3.UP, global_position)
