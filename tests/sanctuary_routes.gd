@@ -43,8 +43,10 @@ func _run() -> void:
 		var plan := Route.new(_seed)
 		var land := Node3D.new()
 		root.add_child(land)
-		var inn := Road.Inn.new(plan)
-		land.add_child(inn)
+		var inns: Dictionary[String, Road.Inn] = {}
+		for town: String in Road.Inn.PLOTS:
+			inns[town] = Road.Inn.new(plan, town)
+			land.add_child(inns[town])
 		var districts: Array[Quarter] = []
 		for i in Route.ZONES.size():
 			var profile: Dictionary = Route.ZONES[i]
@@ -53,13 +55,17 @@ func _run() -> void:
 			var zone := Node3D.new()
 			zone.name = profile.id
 			land.add_child(zone)
-			await Landmarks.new().build(zone, plan, i, inn)
+			await Landmarks.new().build(zone, plan, i, inns.highhaven)
 			districts.append_array(await Road.populate(zone, plan, i))
+			if zone.name != &"highhaven":
+				inns[String(zone.name)].furnish(zone)
 		await physics_frame
 		await physics_frame
 		for id: String in Route.Biomes.STOPS:
 			if not id.is_empty():
 				_arrivals(plan, id)
+		for inn in inns.values():
+			_tavern_approach(inn)
 		for town in districts:
 			sides[town.kind + str(town.side)] = true
 			for worker in town.people:
@@ -97,6 +103,21 @@ func _arrivals(plan: Route, town: String) -> void:
 				if spot.distance_to(other) < 1.21:
 					_fail("Overlapping seats in " + town)
 			party.append(spot)
+
+
+func _tavern_approach(inn: Road.Inn) -> void:
+	_shape.radius = 0.41
+	var doorstep := inn.THRESHOLD + Vector3.BACK
+	if not inn.room or not inn.near_door(doorstep):
+		_fail("Missing tavern entrance in " + inn.town)
+		return
+	var street := inn.arrival(-1)
+	for step in 19:
+		var feet := street.lerp(inn.to_global(doorstep), step / 18.0)
+		_check.transform = Transform3D(Basis.IDENTITY, feet + Vector3.UP * 0.994)
+		_tested += 1
+		for hit in root.world_3d.direct_space_state.intersect_shape(_check, 1):
+			_fail("Approach to %s blocked by %s" % [inn.title, hit.collider.get_path()])
 
 
 func _post(worker: Shift, town: Quarter) -> void:

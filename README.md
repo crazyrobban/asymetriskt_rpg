@@ -806,7 +806,7 @@ These local tests use temporary character saves and separate Godot processes. Mu
 | `godot --headless --path . --fixed-fps 60 --script tests/cave.gd -- --seed=681` | Check 64 cave layouts, traverse the cave, rotate the camera near walls and equip the torch |
 | `godot --headless --path . --fixed-fps 60 --script tests/byways.gd` | Check 64 seeds, four generated layouts, 24 junction approaches, map controls, scenery access, all 13 passes and Highhaven’s safe boundary. Travel both side roads and their connecting paths in both directions |
 | `godot --headless --path . --fixed-fps 60 --script tests/sanctuaries.gd` | Check solo entry, rerolls, lighting, worker animations, wound care, the vigil, the funeral procession and crows |
-| `godot --headless --path . --fixed-fps 60 --script tests/sanctuary_routes.gd` | Check 14 layouts for blocked paths, workstations and arrivals. Append `-- 250` for 250 more seeds. |
+| `godot --headless --path . --fixed-fps 60 --script tests/sanctuary_routes.gd` | Check 14 layouts for blocked paths, workstations, arrivals and the approach to each tavern door. Append `-- 250` for 250 more seeds. |
 | `godot --headless --path . --script tests/sanctuary_party.gd -- 2` | Start in Highhaven, split the party between towns, compare the moving water carrier and startle a crow as a guest. |
 | `godot --headless --path . --script tests/sanctuary_party.gd -- 3` | Repeat with three players starting in Ashwick. |
 | `godot --headless --path . --script tests/sanctuary_party.gd -- 4` | Repeat with four players starting at Dunmourn’s gate. |
