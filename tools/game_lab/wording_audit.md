@@ -10,6 +10,8 @@ RPG-205 uses **Fixed**, **Range**, **Scaling** and **Formula** with short explan
 
 The modifier editor now asks which skills or effects qualify, separates manual membership from stacking rules and names the example definition. Calculation settings describe order and classification. The range example separates direct changes from changes to the frost bonus. The Field Guide explains ownership and lets designers inspect a source before leaving the form. Review these conventions again with the trait and condition editors and test comprehension with other designers.
 
+RPG-206 labels the two sides **Property to check** and **Comparison property**. [Search](../../docs/screenshots/game-lab-condition-search.png) distinguishes Erik’s Strength from a weapon’s minimum. The [example](../../docs/screenshots/game-lab-condition-comparison.png) explains which rule passed and how much is missing. During the Weapon editor review, check whether designers distinguish built-in minimum values from extra requirements. During the Status editor review, use **Statuses on the target** when a group checks the target’s statuses.
+
 ## Scope and method
 
 We reviewed the five existing tabs, including specialised editors, shared controls and the Game Data categories in [navigation](navigation.gd). The source inventory covered 41 Game Lab scripts and 34 scripts in the shared Combat Lab beta. A scan found 1,215 candidate lines in 49 scripts with quoted text in control creation, messages or text assignments. These are review locations. A line can have multiple controls and a generated caption may come from a field dictionary. We also reviewed property hints, dropdown choices, example text and representative validation and confirmation paths.

@@ -112,16 +112,54 @@ static func valid_value(book, d: Dictionary, v: Variant) -> bool:
 	return false
 
 
+const READS := ["Automatic","Base","Permanent","Equipped","Current"]
+const ADJUST := ["Unchanged","Add","Subtract","Multiply by","Divide by","Percentage of","Formula"]
+
+
+static func adjust(book, node: Dictionary, x: float) -> Dictionary:
+	var by: float = node.get("factor",1.0)
+	var amount := x
+	match node.get("adjust","Unchanged"):
+		"Add": amount += by
+		"Subtract": amount -= by
+		"Multiply by": amount *= by
+		"Divide by":
+			if is_zero_approx(by): return {"error":"Choose a divisor other than zero."}
+			amount /= by
+		"Percentage of": amount *= by / 100.0
+		"Formula":
+			var key: String = book.Targets.name_for(book,node.get("calculation",""))
+			if book.record(key).get("kind") != "Formulas": return {"error":"Choose a comparison formula."}
+			var program: Dictionary = book.Formulas.compile_formula(book,book.values(key),[key])
+			if program.error: return program
+			return book.Formulas.Math.evaluate(program,x,{},true)
+	if not is_finite(amount): return {"error":"The comparison value is outside the supported range."}
+	return {"value":amount,"error":""}
+
+
 static func problem(book, node: Dictionary, item := "") -> String:
 	if not node.get("left") is Dictionary: return "Select a property"
 	var d := describe(book, node.left, item)
 	if not d: return "Missing or incompatible property"
+	for k in ["left","right"]:
+		if node.get(k) is Dictionary and node[k].get("read","Automatic") not in READS: return "Choose which value to check."
 	var op = node.get("op")
 	if op not in d.ops: return "Incompatible comparison"
 	if op in PRESENT: return ""
 	if node.has("right"):
 		if not node.right is Dictionary or multiple(op) or op in ["Between", "Outside"] or not compatible(d, describe(book, node.right, item)):
 			return "Compare properties of the same type and unit"
+		if node.get("adjust","Unchanged") != "Unchanged":
+			if d.type != "number" or node.adjust not in ADJUST: return "Choose a numerical comparison."
+			if not valid_value(book,d,node.get("factor",1.0)): return "Enter a finite adjustment."
+			if node.adjust == "Formula":
+				var key: String = book.Targets.name_for(book,node.get("calculation",""))
+				if book.record(key).get("kind") != "Formulas": return "Choose a comparison formula."
+				var f: Dictionary = book.values(key)
+				if f.input_unit not in ["Any",d.unit] or f.output_unit not in ["Any",d.unit]:
+					return "Select a formula with compatible units."
+				return book.Formulas.compile_formula(book,f,[key]).error
+			return adjust(book,node,1.0).error
 		return ""
 	var v = node.get("value")
 	if multiple(op):
@@ -145,12 +183,20 @@ static func follow(book, id: String, key: String, ctx: Dictionary) -> String:
 	return data.get(key, "")
 
 
+static func input_key(o: Dictionary) -> String:
+	return JSON.stringify(o)
+
+
 static func read(book, o: Dictionary, ctx: Dictionary) -> Dictionary:
 	var root: String = {"Actor":"actor", "Target":"target", "Weapon used":"weapon", "Source":"source", "Skill":"skill", "Item":"item"}.get(o.subject, "")
 	var id: String = ctx.get(root, "")
 	var d := describe(book, o, book.record(ctx.get("item", "")).get("kind", ""))
 	var result := {"known":false, "exists":false, "value":null, "source":"", "reason":"No " + o.subject.to_lower(), "unit":d.get("unit", "")}
-	if not d or not book.rows.has(id): return result
+	if not d: return result
+	var example: Dictionary = ctx.get("examples",{}).get(input_key(o),{})
+	if example:
+		return result.merged({"known":true,"exists":true,"value":example.value,"source":"Temporary example","reason":""},true)
+	if not id or not book.rows.has(id): return result
 	for field in o.get("path", []):
 		id = follow(book, id, field, ctx)
 		if not book.rows.has(id):
@@ -170,6 +216,18 @@ static func read(book, o: Dictionary, ctx: Dictionary) -> Dictionary:
 			return result
 		if not resolved.active: return result
 		result.source += " / " + book.title(resolved.origin)
+		var mode: String = o.get("read","Automatic")
+		if mode == "Automatic": mode = ctx.get("default_read","Current")
+		var layers: Dictionary = ctx.get("layers",{}).get(id,{})
+		if mode == "Base":
+			inputs = {}
+		elif layers.has(mode):
+			inputs = layers[mode]
+		elif mode in ["Permanent","Equipped"]:
+			result.known = false
+			result.reason = "Supply "+mode.to_lower()+" values for "+book.title(id)
+			return result
+		result.mode = mode
 		result.value = inputs.get(d.id, resolved.base)
 		if o.get("points", false):
 			var maximum := "max_" + str(d.id)
@@ -252,5 +310,16 @@ static func check(book, node: Dictionary, ctx: Dictionary) -> Dictionary:
 			out.reason = other.reason
 			return out
 		b = other.value
+		if node.get("adjust","Unchanged") != "Unchanged":
+			var calculated := adjust(book,node,b)
+			if calculated.error:
+				out.reason = calculated.error
+				return out
+			b = calculated.value
+			out.calculation = calculated
+	out.required = b
+	if b is float or b is int:
+		if node.op in ["At least","At most","Equal"]:
+			out.difference = absf(b - a.value)
 	out.state = int(compare(a.value, node.op, b, node.get("until")))
 	return out

@@ -29,6 +29,44 @@ func bind(owner: String, inputs: Dictionary, mods: Dictionary) -> void:
 	cache.clear()
 
 
+## Resolve the same stat with and without equipment. Omit a candidate's own
+## grants for eligibility, including grants from traits provided only by it.
+func character_layers(excluded_item := "") -> Dictionary:
+	if not actor or actor not in bases: return {}
+	var unit: Dictionary = book.values(actor)
+	var worn: Array = [weapon]+unit.armour+unit.accessories
+	var inherent: Array = unit.traits+unit.perks
+	for id in [unit.stat_set,unit.race,unit.class_id,unit.subclass]:
+		inherent.append_array(book.values(id).get("traits",[]))
+	var by_equipment: Array = worn.duplicate()
+	var excluded := [excluded_item] if excluded_item else []
+	var keep := inherent.duplicate()
+	for id in worn:
+		if id and id!=excluded_item: keep.append_array(book.values(id).get("traits",[]))
+	for id in worn:
+		if not id: continue
+		for trait_id in book.values(id).get("traits",[]):
+			if trait_id not in inherent: by_equipment.append(trait_id)
+			if id==excluded_item and trait_id not in keep: excluded.append(trait_id)
+	var result := {"Current":{},"Permanent":{},"Equipped":{},"traces":{}}
+	for mode in ["Current","Permanent","Equipped"]:
+		var skip: Array = by_equipment if mode=="Permanent" else excluded
+		var graph = get_script().new(book, actor, "" if weapon in skip else weapon,disabled)
+		var filtered := {}
+		for key in grants[actor]:
+			filtered[key] = grants[actor][key].filter(func(pair):
+				return pair.size()<3 or str(pair[2]).get_slice("/",0) not in skip)
+		graph.bind(actor,bases[actor],filtered)
+		result.traces[mode] = {}
+		for key in bases[actor]:
+			if book.record(key).get("kind")!="Stats": continue
+			var detail: Dictionary = graph.resolve(actor,key,mode!="Current")
+			if detail.has("effective"):
+				result[mode][key] = detail.effective
+				result.traces[mode][key] = detail.trace
+	return result
+
+
 func _base(owner: String, stat: String):
 	if bases.get(owner, {}).has(stat): return bases[owner][stat]
 	if not book.rows.has(owner) or not book.rows.has(stat): return null
@@ -71,6 +109,15 @@ func _formula(mod: Dictionary, x: float) -> Dictionary:
 
 
 func scaled(owner: String, mod: Dictionary, persistent := false) -> Dictionary:
+	if mod.get("count_condition",""):
+		var root: Dictionary = book.Conditions.counted_rule(book,mod.count_condition)
+		var count: Dictionary = book.Conditions.evaluate(book,root,{"actor":actor,"weapon":weapon,"inputs":bases.get(actor,{})}) if root else {}
+		if not count.has("matches") or count.uncertain:
+			return mod.merged({"unavailable":"Needs a complete equipment example"},true)
+		var counted: Dictionary = _formula(mod,count.matches) if mod.get("formula","") else mod.duplicate()
+		if not mod.get("formula",""): counted.amount = mod.amount * count.matches
+		counted.count_report = count
+		return counted
 	var source: String = mod.get("scale_stat", "")
 	if not source: return _formula(mod, mod.amount) if mod.get("formula","") else mod
 	var from := owner

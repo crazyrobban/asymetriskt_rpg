@@ -45,7 +45,8 @@ var suggestions: Control
 var sign_index := 0
 var actions_y := 0
 var decreasing := false
-var sample_values := {}
+var sample_session := preload("res://tools/game_lab/temporary_examples.gd").new()
+var sample_values: Dictionary = sample_session.values
 var legacy_target := false
 
 
@@ -100,7 +101,7 @@ func _open(book: Book, owner: String, use: Dictionary) -> void:
 	restored_mode = {}
 	inherited = {}
 	pending_selections = {}
-	sample_values = {}
+	sample_session.reset()
 	var defaults := {}
 	for field in Values.FIELDS: defaults[field] = work.properties("Modifiers")[field].default_value
 	numbers = Values.new(defaults)
@@ -126,7 +127,7 @@ func _open(book: Book, owner: String, use: Dictionary) -> void:
 	if not cfg:
 		cfg = T.rule("Characters" if grant and mod.recipient=="Wielder" else target)
 		mod.targeting = cfg
-	value_kind = "Formula" if mod.formula else ("Scaled" if mod.scale_stat else ("Range" if mod.ranged else "Fixed"))
+	value_kind = "Formula" if mod.formula else ("Scaled" if mod.scale_stat or mod.count_condition else ("Range" if mod.ranged else "Fixed"))
 	if mod.input_mode: value_kind = mod.input_mode
 	choosing = grant.is_empty()
 	picking_kind = cfg.kind
@@ -418,7 +419,7 @@ func _operation() -> void:
 	_values_help(typed,unit)
 	Values.tabs(body, Rect2(18,y,526,34), value_kind, _change_method)
 	y += 41
-	if not (mod.formula and mod.scale_stat):
+	if not (mod.formula and (mod.scale_stat or mod.count_condition)):
 		_label("Min  /  Max" if mod.ranged else ("Input" if mod.formula else ("Factor" if value_kind=="Scaled" else "Amount")))
 		var suffix := Names.unit(work,mod)
 		amount_input = _spin("amount_max" if mod.ranged and sign_index==3 else "amount",163,181 if mod.ranged else 381,suffix)
@@ -558,6 +559,20 @@ func stage_result(stage: String) -> Dictionary:
 
 
 func _scaling() -> void:
+	var counts := [""]
+	for id in work.ids("Conditions"):
+		if Book.Conditions.counted_rule(work,id).get("subject") == "Actor": counts.append(id)
+	if mod.count_condition and mod.count_condition not in counts: counts.append(mod.count_condition)
+	if counts.size() > 1:
+		_label("Input source")
+		_choice(163,381,counts.map(func(id): return "Count · "+work.title(id) if id else "Stat or fixed input"),counts.find(mod.count_condition),func(i):
+			mod.count_condition = counts[i]
+			if i: mod.scale_stat = ""
+			draw()).name = "EquipmentCount"
+		y += 39
+		if mod.count_condition:
+			help_line("Counts matching equipped items once each. Test with a wielder in Characters or Playtest.")
+			return
 	_calculation_option("scale_owner","Whose stat?",Calc.SOURCES)
 	var kind: String = {"Same owner":cfg.kind,"Wielder":"Characters","Weapon":"Weapons"}[mod.scale_owner]
 	var ids := [""]+work.stat_ids().filter(func(k): return Book.Owners.mode(work,k,kind)!="Incompatible")
@@ -656,7 +671,7 @@ func _preview() -> void:
 	mod.input_mode = value_kind
 	var problem := T.issue(work,mod)
 	if value_kind=="Formula" and not mod.formula: problem = "Choose a formula."
-	if value_kind=="Scaled" and not mod.scale_stat: problem = "Choose a source stat."
+	if value_kind=="Scaled" and not mod.scale_stat and not mod.count_condition: problem = "Choose a source stat."
 	var draft := Book.new(false)
 	draft.install(baseline.snapshot())
 	_write(draft)
@@ -750,6 +765,7 @@ func _feedback() -> void:
 	if not suffix: suffix = "points"
 	var hint := Values.hint(mod,value_kind,suffix,work.title(mod.scale_stat) if mod.scale_stat else "")
 	if is_instance_valid(value_hint):
+		if mod.count_condition: hint = "Multiply the factor by the number of matching equipped items."
 		value_hint.text = hint if hint else "Choose a stat to calculate the amount."
 	preload("res://tools/game_lab/modifier_breakdown.gd").draw(self)
 	if not legacy_target: Settings.draw(self)

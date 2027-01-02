@@ -48,7 +48,7 @@ Finish one editor at a time. Use the [usability check](#usability-check-for-ever
 
 - [x] **Errors and warnings** — RPG-172 fixed detached fighter models, equipment, Playtest audio and the unused stacking preview control. Verified clean exits in the modifier and weapon UI tests and direct scene launches. The [cleanup regression test](../../tests/game_lab_cleanup.gd) covers five Iron Great Axe visits and a trip to Playtest and back.
 - [x] Modifiers — [RPG-205 editor checks](#rpg-205-modifier-workflows) complete. Track gameplay integration separately.
-- [ ] Conditions — [condition editor decisions](#condition-editor-decisions)
+- [x] Conditions — [RPG-206 editor checks](#14-verify-the-condition-editor) cover the supported authoring workflows. Track live gameplay and team review separately.
 - [ ] Statuses
 - [ ] Triggers — [cooperative event triggers](#cooperative-event-triggers) and [status and stack events](#step-13-status-and-stack-events)
 - [ ] Effects
@@ -1378,31 +1378,31 @@ Step 14 owns the rules for repeated applications of the same status on one targe
 
 ## Condition editor decisions
 
-These are agreed design choices. Keep the checks open until verified in the editor.
+See [RPG-206 verification](#14-verify-the-condition-editor). A check stays open if it includes a later gameplay system or an outstanding review.
 
 ### 1. Find a property or an existing condition
 
-- [ ] Offer relevant subjects, group properties by subject, and support immediate search with configured synonyms. Let designers create a local check directly.
-- [ ] Show short explanations, examples from selected definitions, compatible comparisons and units. Explain missing context without blocking creation. Expand new checks for editing and generate a readable sentence.
+- [x] Offer relevant subjects, group properties by subject, and support immediate search with configured synonyms. Let designers create a local check directly.
+- [x] Show short explanations, examples from selected definitions, compatible comparisons and units. Explain missing context without blocking creation. Expand new checks for editing and generate a readable sentence.
 - [ ] Share property discovery, filtering, descriptions and numerical inputs with Modifiers. Discover new compatible properties automatically. Conditions may read properties that modifiers cannot change.
 
 ### 2. Compare values
 
-- [ ] Offer comparisons appropriate to the property. Default numerical checks to a specific value. Select the unit automatically, offer points and percentages where meaningful and explain whether boundary values count.
-- [ ] Offer compatible comparison properties. Use **Property to check** and **Comparison property** when comparing two stats. Adapt [field names](terminology.md#name-fields-by-their-role) to the selected method.
-- [ ] Show both example values, update immediately when either changes, explain the result and quantify the required change where possible. Distinguish an unmet requirement from a missing input.
-- [ ] Keep optional calculations collapsed. Remember unfinished inputs within the edit, warn before discarding incompatible choices and generate a readable requirement.
-- [ ] Reuse the formula engine for calculated comparisons. Evaluation must only read inputs. With 30 stamina and a Heavy Attack cost of 24, requiring twice the cost gives a threshold of 48 and a shortfall of 18. Verify that Erik's stamina and the skill cost remain unchanged.
+- [x] Offer comparisons appropriate to the property. Default numerical checks to a specific value. Select the unit automatically, offer points and percentages where meaningful and explain whether boundary values count.
+- [x] Offer compatible comparison properties. Use **Property to check** and **Comparison property** when comparing two stats. Adapt [field names](terminology.md#name-fields-by-their-role) to the selected method.
+- [x] Show both example values, update immediately when either changes, explain the result and quantify the required change where possible. Distinguish an unmet requirement from a missing input.
+- [x] Keep optional calculations collapsed. Remember unfinished inputs within the edit, warn before discarding incompatible choices and generate a readable requirement.
+- [x] Reuse the formula engine for calculated comparisons. Evaluation must only read inputs. With 30 stamina and a Heavy Attack cost of 24, requiring twice the cost gives a threshold of 48 and a shortfall of 18. Verify that Erik's stamina and the skill cost remain unchanged.
 
 ### 3. Combine requirements
 
-- [ ] Default to **All must be met**. Hide the relationship picker for a single ordinary check. Offer **All**, **At least one** and **None** with explanations generated from the actual requirements.
+- [x] Default to **All must be met**. Hide the relationship picker for a single ordinary check. Offer **All**, **At least one** and **None** with explanations generated from the actual requirements.
 - [ ] Under **More options**, offer **At least**, **At most**, **Exactly** and **Between** with numerical counts. Explain what counts and include both endpoints for **Between**.
-- [ ] Create groups while adding requirements or group existing selections. Support nesting. Suggest an explicit name such as **Statuses on the target** and allow a custom name.
-- [ ] Move requirements by dragging or using a menu. Collapse groups into readable summaries. Show how many enabled requirements are met in each group.
-- [ ] Disable and restore checks or whole groups. Exclude disabled entries from counts and evaluation. Warn when disabling or removing an entry changes the rule. Preview the consequences of ungrouping and retain all child requirements.
+- [x] Create groups while adding requirements or group existing selections. Support nesting. Suggest an explicit name such as **Statuses on the target** and allow a custom name.
+- [x] Move requirements by dragging or using a menu. Collapse groups into readable summaries. Show how many enabled requirements are met in each group.
+- [x] Disable and restore checks or whole groups. Exclude disabled entries from counts and evaluation. Warn when disabling or removing an entry changes the rule. Preview the consequences of ungrouping and retain all child requirements.
 - [ ] Distinguish **Not met**, **Not needed** and **Cannot check yet**. With Chilled or Frozen required, Chilled alone satisfies the group. A missing target leaves the check unavailable even if reversed.
-- [ ] Warn about contradictory, empty or impossible groups. Keep groups local by default, following [Decision 4](#4-keep-conditions-with-their-owner).
+- [x] Warn about contradictory, empty or impossible groups. Keep groups local by default, following [Decision 4](#4-keep-conditions-with-their-owner).
 - [ ] Keep evaluation read-only. Verify that testing Frozen Execution with Erik and Frostbite reads stamina, wielding and statuses without spending stamina, applying a status or executing an effect.
 
 ### 4. Keep conditions with their owner
@@ -1410,31 +1410,31 @@ These are agreed design choices. Keep the checks open until verified in the edit
 **Guideline.** Create the check where its meaning belongs. A skill checks whether it can be used, a trigger checks whether to respond to an event and an effect checks whether it should run. Share the owning behaviour when that also shares the rule.
 
 - [ ] Add, edit, duplicate, disable and remove local checks without naming a separate definition or deciding about reuse. Verify that changing Heavy Attack's stamina requirement leaves Ice Nova unchanged.
-- [ ] Verify that existing shared conditions, links and saved customisations still work. Keep inherited checks read-only on the recipient and allow disabling them. Preserve the existing shared editor.
+- [x] Verify that existing shared conditions, links and saved customisations still work. Keep inherited checks read-only on the recipient and allow disabling them. Preserve the existing shared editor.
 - [ ] During a walkthrough, check whether anyone needs to maintain the same rule across unrelated owners. Record the example if it arises. [Separate creation of reusable conditions](IDEAS.md#separate-creation-of-reusable-conditions) is a future idea. Completing the editor does not depend on building it.
 
 ### 5. Try temporary examples
 
-- [ ] Share temporary example controls across editors. Start collapsed, suggest the current owner and show relevant inputs only. Start from definitions or enter values manually. Mark temporary changes and support individual resets and reset all.
-- [ ] Compare the opening rule and current edit with the same example inputs. Update both results immediately. Explain each group, show shortfalls where possible and link results to the relevant checks. Distinguish unmet, unnecessary, disabled and unavailable checks.
-- [ ] Keep examples for the open session only. Verify that navigation preserves them and closing discards them without changing any draft or release. Use the same evaluator as gameplay. Explain missing support and reserve live simulation for Playtest.
+- [x] Share temporary example controls across editors. Start collapsed, suggest the current owner and show relevant inputs only. Start from definitions or enter values manually. Mark temporary changes and support individual resets and reset all.
+- [x] Compare the opening rule and current edit with the same example inputs. Update both results immediately. Explain each group, show shortfalls where possible and link results to the relevant checks. Distinguish unmet, unnecessary, disabled and unavailable checks.
+- [x] Keep examples for the open session only. Verify that navigation preserves them and closing discards them without changing any draft or release. Use the same evaluator as gameplay. Explain missing support and reserve live simulation for Playtest.
 
 ### 6. Explain mistakes and conflicts
 
 - [ ] Validate edits and changed references in context. Try contradictory thresholds, redundant or inherited duplicates, impossible counts, empty groups, missing references and cycles. Respect group relationships and exclude disabled checks from active logic.
 - [ ] Show each underlying problem once, count it on collapsed groups and link to all affected controls. Explain corrections without changing rules automatically. Share the validation presentation and missing functionality tracking.
-- [ ] Keep validation separate from evaluation. A shortfall in Erik's Strength is a valid result. Only flag impossibility from known rules. Allow structurally valid drafts and unaffected previews while blocking publication of invalid or provably impossible active rules.
+- [x] Keep validation separate from evaluation. A shortfall in Erik's Strength is a valid result. Only flag impossibility from known rules. Allow structurally valid drafts and unaffected previews while blocking publication of invalid or provably impossible active rules.
 
 ### 7. Count matching entities
 
-- [ ] Start with equipment. Choose whose items to check, which slots or subset count and what each item must satisfy. Support groups, selections and nested checks. Count a two-handed weapon once. Distinguish checking equipped pieces from requiring occupied slots.
-- [ ] Offer all, any, none, at least, at most, exactly and between. Explain empty collections and impossible counts. Preview temporary changes, inspect matches and show why an item failed. Test two items that each meet both requirements against two that meet only one apiece.
-- [ ] Share counts with formulas and modifiers. Verify that three Winter King pieces at 5% each give 15%. The gameplay system supplies the collection, groups and selections identify matches, and the condition tests the count. Add other collections as their systems become available.
+- [x] Start with equipment. Choose whose items to check, which slots or subset count and what each item must satisfy. Support groups, selections and nested checks. Count a two-handed weapon once. Distinguish checking equipped pieces from requiring occupied slots.
+- [x] Offer all, any, none, at least, at most, exactly and between. Explain empty collections and impossible counts. Preview temporary changes, inspect matches and show why an item failed. Test two items that each meet both requirements against two that meet only one apiece.
+- [x] Share counts with formulas and modifiers. Verify that three Winter King pieces at 5% each give 15%. The gameplay system supplies the collection, groups and selections identify matches, and the condition tests the count. Add other collections as their systems become available.
 
 ### 8. Choose which value to check
 
 - [ ] Suggest a value based on the owner and purpose. Show supported choices, included and excluded sources and example values. Keep units separate. Allow independent choices on both sides of a comparison and show how a change affects eligibility.
-- [ ] Flag custom choices, support reset to automatic and preserve existing behaviour. Use the shared stat calculation. Check for circular dependencies and test [weapon requirements](#weapon-equip-requirements) with Erik's ring included and Frostbite's own bonus excluded.
+- [x] Flag custom choices, support reset to automatic and preserve existing behaviour. Use the shared stat calculation. Check for circular dependencies and test [weapon requirements](#weapon-equip-requirements) with Erik's ring included and Frostbite's own bonus excluded.
 
 ### 9. Decide when to check
 
@@ -1446,32 +1446,75 @@ These are agreed design choices. Keep the checks open until verified in the edit
 
 - [ ] Offer the character performing the action, target, weapon, skill, equipment and participants supplied by a trigger or effect where available. Use explicit labels and supported relationships such as self, ally, enemy and neutral.
 - [ ] For **The target is Frozen**, read the current status regardless of who applied it. Use a [cooperative event trigger](#cooperative-event-triggers) to react when another player applies it. Defer checking who originally applied an existing status until gameplay requires that history.
-- [ ] Reuse the participant and targeting information supplied by the owning system. Show **Cannot check yet** when a required participant is unavailable. Keep trigger and effect conditions separate so each can be checked at its own event.
+- [x] Reuse the participant and targeting information supplied by the owning system. Show **Cannot check yet** when a required participant is unavailable. Keep trigger and effect conditions separate so each can be checked at its own event.
 
 ### 11. Edit in compact and expanded views
 
-- [ ] Show ordinary requirements as compact rows. **Edit** opens a row inline. Open new requirements for editing immediately.
+- [x] Show ordinary requirements as compact rows. **Edit** opens a row inline. Open new requirements for editing immediately.
 - [ ] Offer **Expand editor** and a return to compact editing. Suggest expansion when space is tight and let the designer choose. Keep ordinary controls accessible in either view.
-- [ ] Use one session for both views. Keep unfinished changes, temporary example values, the original comparison baseline, expanded groups, selection and scroll position. Show the same calculations and validation issues in both views.
-- [ ] Navigate into a nested group and back to its parent without opening stacked windows or confirming changes. Keep the current group, owning entity and editing scope visible. Separate local edits from shared definition editing.
-- [ ] Try the [Frostbite example](README.md#one-editing-session-across-views) with both Confirm and Cancel. Return to the original location in either case. After confirmation, collapse the entry into a readable summary and mark pending changes on the owner.
+- [x] Use one session for both views. Keep unfinished changes, temporary example values, the original comparison baseline, expanded groups, selection and scroll position. Show the same calculations and validation issues in both views.
+- [x] Navigate into a nested group and back to its parent without opening stacked windows or confirming changes. Keep the current group, owning entity and editing scope visible. Separate local edits from shared definition editing.
+- [x] Try the [Frostbite example](README.md#one-editing-session-across-views) with both Confirm and Cancel. Return to the original location in either case. After confirmation, collapse the entry into a readable summary and mark pending changes on the owner.
 - [ ] Verify keyboard access, accessible controls and focus restoration. Protect unfinished changes when leaving the session. Switching views alone must never discard work or prompt to save.
 
 ### 12. Disable, remove and restore requirements
 
 - [ ] Disable individual requirements and whole groups. Preserve contents, order, group membership and earlier disabled states through restoration, saving, reopening and duplication. Exclude disabled entries from evaluation.
-- [ ] Show disabled entries collapsed within their original group. Count them there and across the editor. Navigate from the total to the affected entries. Distinguish local and inherited requirements and restore inherited entries from their current source.
-- [ ] Explain stricter or more permissive results. Warn about impossible counts without changing thresholds. Refresh previews and validation immediately. Offer Undo for reversible changes, including local removal, without losing unrelated edits.
+- [x] Show disabled entries collapsed within their original group. Count them there and across the editor. Navigate from the total to the affected entries. Distinguish local and inherited requirements and restore inherited entries from their current source.
+- [x] Explain stricter or more permissive results. Warn about impossible counts without changing thresholds. Refresh previews and validation immediately. Offer Undo for reversible changes, including local removal, without losing unrelated edits.
 - [ ] When disabling or removing the last active requirement leaves an owner unrestricted, show an immediate warning with **Undo**. Avoid a confirmation dialog. For Shatter, explain that it can now run whenever its trigger fires. Let the designer disable the behaviour where supported.
 - [ ] Distinguish deliberately unrestricted behaviour from unfinished empty groups. Keep incomplete groups unavailable. The owner decides what no requirements means. Test that removing requirements never fires an effect or bypasses unrelated costs, cooldowns or restrictions.
 
 ### 13. Name and explain conditions
 
-- [ ] Generate a readable summary for every requirement. Leave local names optional. Suggest group names based on their contents, avoid embedding changing amounts in suggested names and refresh suggestions when contents change. Preserve custom names and offer **Restore suggested name**.
+- [x] Generate a readable summary for every requirement. Leave local names optional. Suggest group names based on their contents, avoid embedding changing amounts in suggested names and refresh suggestions when contents change. Preserve custom names and offer **Restore suggested name**.
 - [ ] Show effective numerical values, units, inclusive or exclusive boundaries and relevant timing or value choices. Adapt wording to the owner, use participant names in examples and make relationships explicit.
-- [ ] Structure complex summaries by group. Preserve nesting and make each **all** or **any** relationship explicit. Keep inactive and disabled checks distinct. Offer expandable details in place.
+- [x] Structure complex summaries by group. Preserve nesting and make each **all** or **any** relationship explicit. Keep inactive and disabled checks distinct. Offer expandable details in place.
 - [ ] Use shared descriptions generated from actual rules and explain unmet requirements from evaluation results. Keep wording consistent across editors and ready for localisation. Provide [optional design notes](#shared-design-notes) separately.
 - [ ] Change Frozen Execution's stamina requirement from 25% to 40%. Check that draft summaries, inspection and draft previews agree, the published version stays unchanged and player-facing text never includes design notes.
+
+### 14. Verify the Condition editor
+
+RPG-206 covers condition authoring, examples and supported calculations. Use the [Frostbite walkthrough](README.md#condition-editor-walkthrough-rpg-206) and [weapon list](../../docs/screenshots/game-lab-condition-list.png). The [rule checks](../../tests/game_lab_condition_rules.gd) exercise shared logic. The [workflow checks](../../tests/game_lab_condition_workflow.gd) drive actual controls, save to a private library and publish an isolated release. Keep the [existing condition checks](../../tests/game_lab_conditions.gd) and [shared editor checks](../../tests/game_lab_conditions_ui.gd) alongside them.
+
+#### Five implementation stages
+
+1. **Find and compare.** Search relevant properties, distinguish both sides, choose units and value sources, and check a fixed value, property or calculation.
+2. **Organise requirements.** Create local checks and groups, name them, move them, keep notes and use either editor size. Preserve inherited and shared checks.
+3. **Evaluate.** Share comparison logic and matching item counts. Test equipment choices and calculations without changing the owner.
+4. **Explain and recover.** Compare with the fixed opening rule, show shortfalls, review conflicts, disable, restore and undo.
+5. **Verify and document.** Reopen a draft, check an isolated release, inspect the rendered controls, run regressions and record the next gameplay checks.
+
+#### Seven completion checks
+
+- [x] **First use.** Find the equipping character’s Strength separately from the weapon’s minimum. Follow the draft and save guidance.
+- [x] **Progressive disclosure.** Start with a single local check. Expand groups, comparison adjustments, temporary inputs and optional notes when needed.
+- [x] **Visual consistency.** Inspect the [compact view](../../docs/screenshots/game-lab-condition-compact.png), [group view](../../docs/screenshots/game-lab-condition-groups.png) and [comparison](../../docs/screenshots/game-lab-condition-comparison.png) at 1280 × 720. Read the result without relying on colour.
+- [x] **Editing consistency.** Exercise both views, cancel a new requirement, edit a confirmed one and restore removed or disabled checks.
+- [x] **Practical scenarios.** Use the 28 cases below with available definitions. Keep full live status and event examples as separate gameplay checks.
+- [x] **Technical acceptance.** Run the condition suites, weapon, modifier, persistence and publication regressions, baseline and smoke checks. Inspect the logs for errors and warnings.
+- [x] **Safeguards.** Keep one draft and fixed baseline across both views. Keep examples read-only and outside persistence. Preserve identities on cancel, disable, restore and selective undo. Verify the previous release independently of draft edits.
+
+#### Practical scenarios
+
+| Cases | What to verify |
+| --- | --- |
+| 1–3 | Add a 15 Strength requirement to Frostbite. Raise it above Erik’s example of 18. Cancel creation and verify the owner is unchanged. |
+| 4–7 | Check stamina as a percentage. Compare two characters’ Strength. Double a 24-point cost and show the 18-point shortfall at 30. Repeat with a named formula. |
+| 8–10 | Accept either of two checks. Group selected requirements. Move a check out and back. Use Strength and stamina until real Chilled and Frozen inputs are available. |
+| 11–14 | Count three Winter King pieces. Require the group and material on the same piece. Count a two-handed weapon once. Compare equipped pieces with required occupied slots. |
+| 15–18 | Disable an inherited requirement locally. Restore a group with one disabled child. Undo removing the last restriction. Keep unrelated edits when undoing removal. |
+| 19–20 | Switch views at 20 and 25 with 15 as the baseline. Retain the group name and private note. |
+| 21–23 | Locate conflicting thresholds. Identify duplicate checks. Flag a group that needs more matches than its enabled children. |
+| 24–26 | Omit the target. Reverse the comparison and keep the result unavailable. Discard temporary example values on close. |
+| 27–28 | Update the stamina threshold and keep notes out of the generated sentence. Save, reopen and publish to an isolated destination. Try passing and failing inputs. |
+
+#### Remaining checks with other systems
+
+- [ ] **Statuses and Triggers.** Check Chilled or Frozen with real statuses. Freeze a target after the trigger checks stamina and before the effect checks Frozen. Verify that only the effect sees the later change.
+- [ ] **Effects and Playtest.** Compare sampling at application and on each tick with actual event participants. Test a teammate’s action without requiring historical caster tracking on a status.
+- [ ] **Characters and Weapons.** Repeat the ring and candidate bonus test with live equip and unequip events. Verify the chosen policy on loss of eligibility, including planned penalties. Review how to present existing minimum level and Strength alongside custom checks.
+- [ ] **Usability review.** Walk through the editor with another designer using only the keyboard. Check focus after closing, explanations of advanced choices and whether any separate creation workflow is warranted.
 
 ## Tags and property checks in conditions
 

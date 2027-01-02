@@ -324,7 +324,7 @@ static func owned(row: Dictionary, links: Array) -> bool:
 	return true
 
 
-static func validate_conditions(book) -> String:
+static func validate_conditions(book, draft := false) -> String:
 	var done := {}
 	for id in book.rows:
 		var row: Dictionary = book.rows[id]
@@ -337,6 +337,9 @@ static func validate_conditions(book) -> String:
 		if data.logic:
 			var issue: String = book.Conditions.problem(book,data.logic,"",[book.record(id).uuid])
 			if issue: return book.title(id) + " / " + issue
+			if not draft:
+				var conflicts: Array = book.Conditions.blockers(book,data.logic)
+				if conflicts: return book.title(id)+" / "+conflicts[0]
 	return ""
 
 

@@ -62,6 +62,13 @@ Use the [seven completion checks](tools/game_lab/refinement_checklist.md#standar
 - Support reversible disabling wherever an entry can remain valid without taking effect. Keep its identity, settings and owner. Distinguish deliberate disabling from a missing prerequisite, suppression by another rule and permanent removal. Change a trait as a whole on its recipient.
 - Provide sensible defaults with visible exceptions and resets. Share components for demonstrated needs. Keep specialist editors independent and avoid a universal form that dictates every editor's layout.
 
+### Game Lab conditions
+
+- Follow the [condition workflow](tools/game_lab/README.md#condition-editor-walkthrough-rpg-206). Build local checks on the owning definition. Keep existing shared references and inherited identities intact. A trigger decides whether to respond to an event. Each effect decides whether it can run when applied. The consumer supplies the participants and timing.
+- Use the [shared evaluator](game_data/condition_tree.gd) for examples and supported consumers. Evaluation must be read-only. Missing information stays unavailable even when reversed. Distinguish an unfinished group from intentionally removing the last restriction. Give the designer an immediate warning and a way to undo.
+- Reuse the [temporary example session](tools/game_lab/temporary_examples.gd) and compare the opening and draft rules against identical inputs. Keep examples, navigation, undo history and unfinished alternatives out of saved data. Keep design notes out of mechanical descriptions.
+- Reuse the same equipment match count for requirements, scaling and formula input. Keep activation separate from numerical changes. Test boundaries and failed checks as well as successful results. Check save, reload and publication in an isolated library before marking an editor complete.
+
 ### Gameplay modifier support
 
 Follow the [modifier editor architecture and scope](tools/game_lab/modifier_editor_scope.md). Keep the definitions of operations, value types, targets and compatibility independent of saved modifier instances. Generate compatible choices from the owner's context and the available stats, properties and damage types, even with zero completed modifiers. New modifiers belong to their owner. Reuse through inheritance, traits, formulas and selections. Keep the underlying numerical and targeting capabilities when retiring the standalone library.

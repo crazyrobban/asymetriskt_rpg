@@ -3,7 +3,7 @@ extends RefCounted
 const METHODS := ["Fixed", "Range", "Scaled", "Formula"]
 const LABELS := ["Fixed", "Range", "Scaling", "Formula"]
 const HELP := ["Use one amount.", "Roll between two limits.", "Multiply another stat by a factor.", "Use a calculation with named inputs."]
-const FIELDS := ["amount", "amount_max", "scale_stat", "scale_owner", "read_value", "formula", "arguments", "argument_sources"]
+const FIELDS := ["amount", "amount_max", "scale_stat", "scale_owner", "read_value", "formula", "arguments", "argument_sources", "count_condition"]
 var saved := {}
 var signs := {}
 var defaults := {}

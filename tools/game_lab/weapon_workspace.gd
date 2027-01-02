@@ -11,6 +11,7 @@ var draft_name := ""
 var confirmation: ConfirmationDialog
 var pending_action: Callable
 var rule_editor: Control
+var requirement_undo := {}
 
 
 # Adapter for the shared condition editor. It commits to the weapon draft only.
@@ -39,7 +40,7 @@ class RuleSession:
 		owner._enter("Definition",target)
 
 
-func _edit_rule(key: String) -> void:
+func _edit_rule(key: String, creating := false) -> void:
 	if not rule_editor:
 		rule_editor = preload("res://tools/game_lab/condition_editor.gd").new()
 		put(self,rule_editor,Rect2(0,0,1280,720))
@@ -47,7 +48,7 @@ func _edit_rule(key: String) -> void:
 	var shared := is_type or target!=id
 	rule_editor.scope_note = ("Shared   ·   " if shared else "Local   ·   ")+work.title(target)
 	rule_editor.scope_shared = shared
-	rule_editor.start(RuleSession.new(self,key))
+	rule_editor.start(RuleSession.new(self,key),"",{},creating)
 
 
 func _begin_design() -> void:
@@ -55,6 +56,7 @@ func _begin_design() -> void:
 	path_stack = []
 	list_filters = {}
 	removed_modifiers.clear()
+	requirement_undo.clear()
 	modifier_grouping = "Source"
 	linked = ""
 	draft_name = ""
@@ -359,47 +361,77 @@ func _penetration_report(entries: Dictionary) -> void:
 
 
 func _requirements() -> void:
+	_help("Requirements","Required level and Strength below are separate minimums. Use Add requirement for extra checks or alternatives.",
+		"Required blocks equipping. Recommended allows use with a planned penalty. Informational gives advice.",
+		"Use Try an example to check a rule. Confirm updates this draft. Save the weapon to keep it.")
+	_action("+ Add requirement",10,268,_edit_rule.bind(id,true),"new_requirement").focus_mode = Control.FOCUS_ALL
+	var state_rules := Book.Entries.resolve(work,id,"requirements")
+	var inherited: Array = state_rules.disabled.filter(func(g): return g.source!=id)
+	var undo: Array = requirement_undo.get_or_add(id,[])
+	if work.rows[id].fields.has("requirements") and work.rows[id].parent:
+		_action("Reset legacy list…",290,235,func():
+			_confirm("Restore the inherited list?","This removes the weapon’s own requirements and restores the current type requirements. Cancel to keep this list.",func():
+				undo.clear()
+				_restore("requirements")))
+	elif inherited:
+		_action("Restore inherited (%d)" % inherited.size(),290,270,func():
+			for grant in inherited:
+				Book.Entries.enable(work,id,"requirements",grant.source,grant.id,true)
+			requirement_undo[id] = undo.filter(func(t): return t.get("source",id)==id)
+			_refresh(),"restore_inherited_requirements")
+	y += 44
 	var current: Array = work.values(id).requirements
-	_pick_one(work.ids("Conditions").filter(func(k): return k not in current),"+ Add requirement",func(k):
+	_pick_one(work.ids("Conditions").filter(func(k): return k not in current),"Link an existing condition…",func(k):
 		work.edit_field(id,"requirements",current+[k])
 		_refresh())
-	_action("+ New local condition",10,214,func():
-		Book.Local.add(work,id,"requirements",{})
-		_refresh(),"new_requirement")
-	_action("Restore inherited",235,172,_restore.bind("requirements"))
-	y += 48
-	var state_rules := Book.Entries.resolve(work,id,"requirements")
-	for k in current:
-		var source: String
-		for grant in state_rules.active:
-			if grant.id == k: source = grant.source
-		var setting = state_rules.settings[k].get("requirement_behaviour",work.values(k).requirement_behaviour)
-		_line(work.title(k)+"   ·   "+work.title(source),INK)
+	if undo:
+		_line("No extra requirements remain. Built-in minimums still apply." if not current else "Requirement disabled or removed.",GOLD)
+		_action("Undo",10,150,func():
+			var ticket: Dictionary = undo.back()
+			if ticket.has("owner"):
+				if not Book.Entries.undo_remove(work,ticket): return
+			else:
+				Book.Entries.enable(work,id,"requirements",ticket.source,ticket.id,true)
+			undo.pop_back()
+			_refresh(),"undo_requirement")
+		y += 44
+	for grant in state_rules.active:
+		var k: String = grant.id
+		var source: String = grant.source
+		var local: bool = k.begins_with("@") and Book.Local.owner_of(work,k)==id
+		var data := work.values(k)
+		var setting = state_rules.settings[k].get("requirement_behaviour",data.requirement_behaviour)
+		_line(("Local" if local else ("Inherited from "+work.title(source) if source!=id else "Linked"))+"   ·   "+(Book.Conditions.summary(work,data.logic) if data.logic else work.title(k)),INK)
 		_choice("rule_"+k,"Requirement behaviour",Gear.REQUIREMENTS,Gear.REQUIREMENTS,setting,func(v):
 			Book.Entries.override_value(work,id,"requirements",source,k,"requirement_behaviour",v)
 			_refresh())
-		if work.values(k).logic: _line(Book.Conditions.summary(work,work.values(k).logic))
-		_action("Open condition",10,160,_enter.bind("Definition",k))
-		if k.begins_with("@") and Book.Local.owner_of(work,k)==id:
-			_action("Edit rules…",319,158,_edit_rule.bind(k),"rules_"+k)
-		_action("Reset",484,100,func():
+		if local: _action("Edit",10,145,_edit_rule.bind(k),"rules_"+k)
+		elif not k.begins_with("@"): _action("Open shared",10,145,_enter.bind("Definition",k))
+		_action("Disable",163,132,func():
+			Book.Entries.enable(work,id,"requirements",source,k,false)
+			undo.append({"id":k,"source":source})
+			_refresh(),"disable_"+k)
+		_action("Reset behaviour",303,200,func():
 			var base = work.values(k).requirement_behaviour
 			if source != id:
 				for g in Book.Entries.resolve(work,id,"requirements",true).active:
 					if g.id == k and g.source == source: base = g.params.get("requirement_behaviour",base)
 			Book.Entries.override_value(work,id,"requirements",source,k,"requirement_behaviour",base)
 			_refresh())
-		_action("Remove",184,125,func():
-			var next := current.duplicate()
-			next.erase(k)
-			work.edit_field(id,"requirements",next)
-			_refresh())
+		if source==id:
+			var remove := _action("",544,45,func():
+				var ticket := Book.Entries.remove_local(work,id,"requirements",k)
+				if ticket: undo.append(ticket)
+				_refresh(),"remove_"+k)
+			preload("res://tools/game_lab/row_actions.gd").decorate(remove,true,work.title(k))
 		y += 45
-	for grant in state_rules.disabled:
-		_action("Restore "+work.title(grant.id),10,562,func():
-			Book.Entries.enable(work,id,"requirements",grant.source,grant.id,true)
-			_refresh())
-		y += 44
+	if state_rules.disabled and _fold("disabled_requirements","Disabled requirements (%d)" % state_rules.disabled.size()):
+		for grant in state_rules.disabled:
+			_action("Restore "+work.title(grant.id),10,580,func():
+				Book.Entries.enable(work,id,"requirements",grant.source,grant.id,true)
+				requirement_undo[id] = undo.filter(func(t): return t.id!=grant.id)
+				_refresh(),"restore_"+grant.id)
+			y += 44
 
 
 func _definition() -> void:

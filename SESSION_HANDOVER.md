@@ -1,12 +1,16 @@
 # Game Lab session handover
 
-**Next** review Conditions with Frostbite and Erik, one decision at a time. Follow the [standard completion process](tools/game_lab/refinement_checklist.md#standard-editor-completion-process).
+**Next** try [Frostbite’s requirements](tools/game_lab/README.md#condition-editor-walkthrough-rpg-206) with Erik. Review the [remaining checks](tools/game_lab/refinement_checklist.md#remaining-checks-with-other-systems) before discussing Statuses. Keep Triggers before Effects.
+
+RPG-206 adds a compact and expanded Condition editor, calculated comparisons, matching equipment counts, temporary examples, validation links and reversible local edits. Try **Weapons → Frostbite → Requirements → + Add requirement**. Set 15 Strength and confirm. Edit to 25 and try Erik with a temporary 18. The [comparison](docs/screenshots/game-lab-condition-comparison.png) should show the old rule passing and the new rule missing 7 points. Cancel to leave the original draft unchanged.
+
+The [rules](tests/game_lab_condition_rules.gd) and [workflow](tests/game_lab_condition_workflow.gd) tests cover the editor and an isolated publication. Automatic weapon examples include other equipment and exclude the candidate’s own bonuses. The live equip policy, status history, cooperative event participants and per-tick sampling still belong to their consumers. Preserve the existing shared conditions and use local checks by default.
 
 RPG-205 completed the [modifier editor workflows](tools/game_lab/refinement_checklist.md#rpg-205-modifier-workflows). Try the [range example](tools/game_lab/README.md#add-frost-damage-to-the-iron-great-axe), a [conversion with an unchanged total](docs/screenshots/game-lab-modifier-conversion.png) and [disabling a prerequisite](docs/screenshots/game-lab-modifier-disabled.png). A saved disabled modifier keeps its identity. Example inputs, unconfirmed value methods and removal history stay temporary. Live equipment, multiplayer permissions and trait activation still need integration tests.
 
-Godot 4.8 verification covered 32 Game Lab suites, the game data baseline and smoke checks. The modifier workflow, targeting and weapon design suites also passed in OpenGL at 1280 × 720. The workflow test uses an isolated library and release.
+RPG-206 passed 34 Game Lab suites, the game data baseline and smoke checks in Godot 4.8. Both condition UI suites passed at 1280 × 720 in OpenGL. The final inheritance safeguard also passed the condition workflow, shared condition editor, weapon design, weapon builder and cleanup suites. No warnings or errors appeared in the checked logs. Restoring inherited requirements keeps local additions. Resetting a legacy replacement list requires confirmation.
 
-Follow the [editor completion checklist](tools/game_lab/refinement_checklist.md#editor-completion-order) in order. Continue with Conditions → Statuses → Triggers → Effects → Traits → Weapons → Armour → Accessories → Skills.
+Follow the [editor completion checklist](tools/game_lab/refinement_checklist.md#editor-completion-order) in order. Continue with Statuses → Triggers → Effects → Traits → Weapons → Armour → Accessories → Skills.
 
 RPG-172 fixed the Game Lab shutdown reports. Before the fix, Game Lab started with 245 detached nodes. The count stayed at 245 over five visits to the Iron Great Axe. Inherited preview scenes created spare fighters and equipment before the final script took over. Playtest also created spare footstep and weapon audio nodes. Both now wait until the scene is ready. The stacking preview creates its report only when drawing it.
 
@@ -32,15 +36,15 @@ RPG-171 verification on Godot 4.8 covered 30 Game Lab suites, the data baseline 
 
 ## Start here
 
-1. Open the **Game Lab beta** worktree. On Paul's machine it is `..\rpg-205-modifier-workflow` beside `asymetriskt_rpg`. Run `git worktree list`, `git status --short --branch` and `git log -1 --oneline` to check the location and any local edits. The original checkout had local changes including `project.godot` and import files. Leave them intact.
-2. Use [paul/RPG-205-modifier-workflow](https://github.com/crazyrobban/asymetriskt_rpg/tree/paul/RPG-205-modifier-workflow). This worktree includes RPG-172 through `34f2740` and the task claim `4595d79` on main. Fetch and check ancestry before starting a new task.
-3. Read [AGENTS.md](AGENTS.md) for repository rules and [TASKS.md](TASKS.md) for claims and dependencies. RPG-205 is marked Done on the feature branch and In progress on main pending integration. Do not claim it again.
+1. Open the **Game Lab beta** worktree. On Paul's machine it is `..\rpg-206-condition-editor` beside `asymetriskt_rpg`. Run `git worktree list`, `git status --short --branch` and `git log -1 --oneline` to check the location and any local edits. The original checkout had local changes including `project.godot` and import files. Leave them intact.
+2. Use [paul/RPG-206-condition-editor](https://github.com/crazyrobban/asymetriskt_rpg/tree/paul/RPG-206-condition-editor). This worktree includes RPG-205 through `88825ea` and the task claim `f0b2c51` on main. Fetch and check ancestry before starting a new task.
+3. Read [AGENTS.md](AGENTS.md) for repository rules and [TASKS.md](TASKS.md) for claims and dependencies. RPG-206 is marked Done on the feature branch and In progress on main pending integration. Do not claim it again.
 4. Use the [Game Lab guide](tools/game_lab/README.md) for **what works**, the [refinement checklist](tools/game_lab/refinement_checklist.md#proposed-implementation-priorities) for **agreed work and order**, and [Game Lab ideas](tools/game_lab/IDEAS.md) for **future possibilities**, including movement. Treat example values as test cases. Check the library for current values.
 5. During Game Lab discussions, “add to ideas” means update the English Game Lab board. Keep gameplay on the [Swedish general board](IDEAS.md). For mixed ideas, split the gameplay rule from its editor or test proposal and cross-link them.
 
 ### Suggested first message for a new session
 
-> Read SESSION_HANDOVER.md on the Game Lab beta. Let's review the condition editor with Frostbite and Erik, one decision at a time.
+> Read SESSION_HANDOVER.md on paul/RPG-206-condition-editor. Let's try the Condition editor with Frostbite and Erik, then discuss Statuses one decision at a time.
 
 If the next request already asks for implementation, follow that request. Paul prefers to discuss one decision at a time with concrete examples. Keep “discuss” and “don't do anything” turns free of changes. When asked to record a decision, update the requested document. Build features in the beta when asked. Explain controls in plain language, including what changes for the player, defaults, reset, scope, Save and Cancel.
 
@@ -181,6 +185,8 @@ godot --headless --verbose --path . --fixed-fps 60 --script tests/game_lab_modif
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_work.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_conditions.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_conditions_ui.gd
+godot --headless --path . --fixed-fps 60 --script tests/game_lab_condition_rules.gd
+godot --headless --path . --fixed-fps 60 --script tests/game_lab_condition_workflow.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_calculations.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_calculations_ui.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_stacking.gd

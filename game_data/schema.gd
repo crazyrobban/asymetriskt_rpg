@@ -97,7 +97,7 @@ static func fields(kind: String) -> Dictionary:
 			"damage_source":["Slashing",Gear.SOURCES], "damage_type":["Frost",Gear.DAMAGE],
 			"assignment":["Automatic",["Automatic","Manual","Excluded"]], "stack_group":["","@Stacking groups"],
 			"scale_stat": ["", "@Stats"], "scale_owner": ["Same owner", Calc.SOURCES], "read_value": ["Effective", Calc.READS],
-			"formula": ["", "@Formulas"], "arguments": ["","text"], "argument_sources":[[]],
+			"formula": ["", "@Formulas"], "arguments": ["","text"], "argument_sources":[[]], "count_condition":["","@Conditions"],
 			"stage": ["Automatic", Calc.STAGES], "polarity": ["Automatic", Calc.TYPES], "force_base": [false],
 			"condition": ["", "@Conditions"], "scope": ["", "@Tags"], "timing":["Automatic", ["Automatic","On attack start","On hit"]], "recipient": ["Wielder", ["Wielder", "Item"]], "targeting": [{}], "selection": ["", "@Selections"]}
 	elif kind == "Effects":

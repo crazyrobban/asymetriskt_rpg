@@ -912,6 +912,10 @@ func run() -> void:
 	b.start(book,"Weapons","iron_axe")
 	b.open_group("Requirements")
 	b.fields.new_requirement.pressed.emit()
+	check(b.rule_editor.creating and b.work.values("iron_axe").requirements.is_empty(),"New rule stays private until confirmed")
+	b.rule_editor._use_property(b.rule_editor.selected,Book.Checks.stat(b.work,"Actor","strength"))
+	b.rule_editor.right.get_node("Input_value").value = 15
+	b.rule_editor.commit()
 	var condition: String = b.work.values("iron_axe").requirements[0]
 	select_text(b.fields["rule_"+condition],"Recommended")
 	b.fields["rules_"+condition].pressed.emit()

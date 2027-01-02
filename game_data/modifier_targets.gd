@@ -151,6 +151,9 @@ static func issue(book, mod: Dictionary) -> String:
 	var cfg: Dictionary = mod.get("targeting", {})
 	var numeric_problem := preload("res://game_data/modifier_rules.gd").issue(book, mod)
 	if numeric_problem: return numeric_problem
+	if mod.get("count_condition",""):
+		var root: Dictionary = book.Conditions.counted_rule(book,mod.count_condition)
+		if not root or root.subject != "Actor" or mod.get("scale_stat",""): return "Choose an equipment count for the wielder."
 	var formula_problem: String = book.Formulas.issue(book, mod)
 	if formula_problem: return formula_problem
 	if mod.get("stage", "Automatic") != "Automatic" and mod.operation not in ["Add", "Subtract"]:

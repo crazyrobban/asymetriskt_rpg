@@ -618,7 +618,7 @@ func validate(require_starter := true, draft := false) -> String:
 				if patch_specs[key].numeric:
 					if not (p[1] is int or p[1] is float) or not is_finite(p[1]): return "Invalid number"
 				elif not _valid_property(patch_specs[key], p[1]) or not (p[0] == "Override" or (p[0] == "Add" and p[1] is Array)): return "Missing override link"
-	local_error = Local.validate_conditions(self)
+	local_error = Local.validate_conditions(self,draft)
 	if local_error: return local_error
 	if not require_starter:
 		for id in rows:

@@ -75,7 +75,7 @@ static func inactive(item: Dictionary, operation: String) -> bool:
 
 static func issue(book, mod: Dictionary) -> String:
 	if mod.get("input_mode")=="Formula" and not mod.formula: return "Choose a formula."
-	if mod.get("input_mode")=="Scaled" and not mod.scale_stat: return "Choose a scaling stat."
+	if mod.get("input_mode")=="Scaled" and not mod.scale_stat and not mod.get("count_condition",""): return "Choose a scaling stat."
 	if mod.get("numeric_only",false):
 		if mod.condition or mod.scope or mod.timing!="Automatic" or mod.targeting.get("activation","Automatic")!="Automatic":
 			return "Use a trait to control when this bonus is active."

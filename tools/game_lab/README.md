@@ -26,7 +26,7 @@ The [original beta](../combat_lab_beta/README.md) remains available. Each lab ha
 
 Where an editor offers both compact and expanded views, give the designer control over when to switch. Keep one edit open across both views. Share the working values, temporary examples, opening comparison, validation, calculations and actions. Remember the selection, expanded groups and scroll position. Changing views or returning to a parent group must never confirm, cancel or save an edit.
 
-For example, in the [planned Condition editor](refinement_checklist.md#11-edit-in-compact-and-expanded-views), start with Frostbite requiring 15 Strength. Change it to 20 inline, expand the editor, change it to 25 and return. The field should show 25 and the comparison should still start at 15. **Cancel** restores 15. **Confirm** keeps 25 in Frostbite's draft. **Save weapon** writes that draft to the library.
+For example, in the [Condition editor](refinement_checklist.md#11-edit-in-compact-and-expanded-views), start with Frostbite requiring 15 Strength. Change it to 20 in the compact view, expand the editor, change it to 25 and return. The field should show 25 and the comparison should still start at 15. **Cancel** restores 15. **Confirm** keeps 25 in Frostbite's draft. **Save weapon** writes that draft to the library.
 
 ### Names, summaries and design notes
 
@@ -432,6 +432,33 @@ Use **Flag** on a definition, or the flag control beside an editable property. T
 
 Targeting supports character, weapon, armour, skill and effect stats. The modifier editor previews draft values and temporary examples. Check characters and attacks in Playtest. Playtest consumes its existing combat inputs. Published gameplay still reads the bound axe's supported moves and timing. A new stat needs a game consumer to affect gameplay. Inventory and drawn-weapon states, independent statuses, unified temporary calculations and stacking profiles remain future work.
 
+## Condition editor walkthrough (RPG-206)
+
+[Find Strength](../../docs/screenshots/game-lab-condition-search.png) · [Edit Frostbite](../../docs/screenshots/game-lab-condition-compact.png) · [Compare with Erik](../../docs/screenshots/game-lab-condition-comparison.png) · [Edit a group](../../docs/screenshots/game-lab-condition-groups.png)
+
+### Give Frostbite a requirement
+
+These numbers are examples. Open **Game Data → Weapons → Frostbite → Requirements**. Choose **+ Add requirement**, search for **Strength**, then choose the character equipping the weapon. Set **At least** and **15**. A character with exactly 15 passes this check. **Above** would require more than 15. The [built-in minimums](../../docs/screenshots/game-lab-condition-list.png) stay separate. **Restore inherited** brings back disabled inherited checks and keeps local additions. Resetting a legacy replacement list requires confirmation.
+
+**When unmet** belongs to the whole weapon requirement. **Required** describes a restriction, **Recommended** describes a planned penalty and **Informational** gives advice. **Confirm** returns to the weapon draft. **Cancel** drops this edit. **Save weapon** persists the draft. Publishing is a separate review. Leave the weapon draft unsaved when just exploring.
+
+Choose **Edit** on that row. Raise 15 to 20, choose **Expand editor**, change it to 25 and return to **Compact view**. Choose **Try an example**, select Erik, expand **Adjust example values** and enter 18 Strength. Both sides use 18. The opening rule passes and the draft falls short by 7. Select the result to edit its requirement. **Reset** restores one input. **Reset all** clears temporary values and equipment. Closing discards the example.
+
+### Compare properties and count equipment
+
+- **Value to use** selects which bonuses count. Automatic uses equipped values for weapon requirements, excluding that weapon’s own bonuses in the example. For other checks it uses the current value. **Base** reads before bonuses. **Permanent** omits equipment and temporary changes. **Including equipment** omits temporary changes. Choose independently for each property.
+- **Compare with → Another property** lets you select a compatible **Comparison property**. For a skill, check stamina in points against the skill’s stamina cost. Under **Adjust comparison**, choose **Multiply by** and enter 2. At 24 points per use the requirement is 48. With 30 available Erik needs 18 more. You can also use a Formula with compatible units. The example spends nothing.
+- In a group, choose **+ Requirement**, **+ Group** or **+ Equipment**. Use **Select** beside two or more checks to group them. **At least one** accepts either alternative. **Exactly** counts passing requirements. **Between** includes both limits. A custom name or **Design notes** can explain your intent. Clear the name to restore the suggestion.
+- For a set bonus, create a condition containing a single equipment check on the character. Choose armour, a compatible manual group or selection, then any checks each piece must pass. If you select slots, **Require occupied** also checks for empty slots. In the modifier’s scaling or formula controls, choose this count under **Input source**. At 5% per piece, three matching pieces give 15%. A formula receives 3 as its input. The equipment count supplies a number. The trait owns any activation condition.
+
+### Review a condition safely
+
+**Disable** keeps a requirement for later. Expand the disabled count to restore it. **Remove** detaches a local entry. **Undo** restores that change while keeping unrelated edits. Disabling the last active check in an ordinary top-level group deliberately removes that restriction. Other costs and restrictions still apply. An unfinished empty group stays unavailable. Inherited weapon requirements can be disabled on the recipient. Edit their contents at the source.
+
+**Review** opens problems in the rule. A conflicting pair of limits or an impossible count can stay in a draft and blocks publication. **Not met** means the example failed a valid check. **Not needed** indicates an alternative when another already passed. **Cannot check yet** means information is missing. Reversing a check cannot turn missing information into success.
+
+The [rules test](../../tests/game_lab_condition_rules.gd) and [editor walkthrough](../../tests/game_lab_condition_workflow.gd) use isolated data. See the [acceptance checklist](refinement_checklist.md#14-verify-the-condition-editor) for boundaries. Live status events, cooperative triggers, equipment changes during play and per-tick effects remain with their gameplay systems.
+
 ## Conditions and tags (RPG-157)
 
 [Condition editor](../../docs/screenshots/game-lab-conditions.png) · [Quick preview](../../docs/screenshots/game-lab-condition-preview.png) · [Tag library](../../docs/screenshots/game-lab-tags.png)
@@ -441,16 +468,16 @@ Targeting supports character, weapon, armour, skill and effect stats. The modifi
 This exercise builds a reusable check for a skill requirement or effect. Passive trait activation is a separate step.
 
 1. Open **Game Data → Mechanics → Conditions** and create a condition. You can also choose **Edit** beside a skill requirement or effect condition.
-2. Select the **All** group. Choose **+ Check**, then **Weapon used → Two Handed → Is → true**. Return to the group and add **Weapon used → Weight → Above → 8 kg** and **Actor → Stamina (%) → At least → 25**. Health and stamina are stored as percentages. Choose points to use the corresponding maximum.
-3. Choose **Preview / Edit**. Select Erik, Frostbite and Heavy attack. Read each result and its source. Use an existing character as the target when testing a target check. Missing subjects, absent comparison values and empty groups produce **Unavailable**, even under negation. To require an empty chest slot, check **Target → Armour / Chest → Missing** directly. A negative comparison against the material of missing armour cannot pass.
-4. Choose **Apply to draft**. **Undo** restores the whole edit. **Cancel** discards the editor session. Save and review the draft separately before publishing. The example is confined to tests and screenshots.
+2. Select the **All** group. Choose **+ Requirement**, then **Weapon used → Two Handed → Is → true**. Return to the group and add **Weapon used → Weight → Above → 8 kg** and **Actor → Stamina (%) → At least → 25**. Health and stamina are stored as percentages. Choose points to use the corresponding maximum.
+3. Choose **Try an example**. Select Erik, Frostbite and Heavy attack. Read each result and its source. Use an existing character as the target when testing a target check. Missing subjects, absent comparison values and empty groups produce **Cannot check yet**, even under negation. To require an empty chest slot, check **Target → Armour / Chest → Missing** directly. A negative comparison against the material of missing armour cannot pass.
+4. Choose **Confirm**. **Undo** restores the whole edit. **Cancel** discards the editor session. Save and review the draft separately before publishing. The example is confined to tests and screenshots.
 
 Use **Compare with → Another property** to compare compatible values, such as Erik's Strength with the target's Strength. **Related** follows typed links. Check the existing weapon type, grip or material directly. Numeric ranges include both endpoints. **None** requires every child to be false. **Any** can succeed when one child is unavailable and another succeeds.
 
 ### Reuse and equipment
 
 - Drag a check onto a group to move it or onto a check to insert before it. Select a group to add children. Disable entries to keep their contents. Expand the disabled count to restore them. Advanced settings include negation and a list of future features.
-- Choose **Convert to reusable** to name a shared condition. **Link existing** inserts a reference. **Edit locally** keeps differences by node ID. Inspect **View changes**, reset an entry or group, or reset the whole use. Inherit all follows future additions. Selected only keeps the existing selection. **Keep local changes** returns to the containing tree. **Make independent** copies the current result. Editing the shared definition affects other uses and prompts for review.
+- Choose **Make reusable…** to name a shared condition. **Link existing** inserts a reference. **Edit locally** keeps differences by node ID. Inspect **View changes**, reset an entry or group, or reset the whole use. Inherit all follows future additions. Selected only keeps the existing selection. **Keep local changes** returns to the containing tree. **Make independent** copies the current result. Editing the shared definition affects other uses and prompts for review.
 - Choose **+ Equipment** to count weapons, armour, accessories or the combined equipment list. Add checks with **Item** as the subject. An armour piece must meet all the checks in its All group to count. Combined equipment supports common tags. The weapon counts once regardless of grip. All fails for an empty collection and None succeeds. Select armour slots and require occupancy for a complete set.
 - The action or effect determines when to evaluate its inputs. Modifiers show timing guidance under **Advanced**.
 
@@ -708,6 +735,8 @@ godot --headless --path . --fixed-fps 60 --script tests/game_lab_targets_ui.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_work.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_conditions.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_conditions_ui.gd
+godot --headless --path . --fixed-fps 60 --script tests/game_lab_condition_rules.gd
+godot --headless --path . --fixed-fps 60 --script tests/game_lab_condition_workflow.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_calculations.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_calculations_ui.gd
 godot --headless --path . --fixed-fps 60 --script tests/game_lab_stacking.gd
